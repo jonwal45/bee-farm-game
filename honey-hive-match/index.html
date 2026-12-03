@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Honey Hive Match</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF3D6; --bg2:#FFE3A3; --panel:#FFFDF6; --panel2:#FFF6DE;
+  --ink:#33200A; --muted:#7A5B23; --line:#E8C96A;
+  --accent:#0E7C74; --accent-ink:#fff;
+  --honey:#F5A800; --honey-deep:#D97E00;
+  --danger:#D64541; --good:#2E9E4F;
+  --shadow:0 6px 0 rgba(120,72,0,.18), 0 14px 28px rgba(120,72,0,.14);
+  --tile-shadow: inset 0 -6px 0 rgba(0,0,0,.16), inset 0 4px 0 rgba(255,255,255,.35), 0 3px 6px rgba(90,50,0,.25);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#221503; --bg2:#170E02; --panel:#33230B; --panel2:#2A1C07;
+    --ink:#FFEFC2; --muted:#D9B96A; --line:#6B4E12;
+    --accent:#19B3A6; --accent-ink:#06231F;
+    --shadow:0 6px 0 rgba(0,0,0,.35), 0 14px 28px rgba(0,0,0,.4);
+    --tile-shadow: inset 0 -6px 0 rgba(0,0,0,.28), inset 0 4px 0 rgba(255,255,255,.22), 0 3px 6px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:"Nunito",system-ui,sans-serif; color:var(--ink);
+  background:
+    radial-gradient(circle at 12% 8%, rgba(245,168,0,.28), transparent 34%),
+    radial-gradient(circle at 88% 92%, rgba(14,124,116,.20), transparent 36%),
+    linear-gradient(160deg, var(--bg), var(--bg2));
+  min-height:100vh; padding:14px 12px 26px;
+}
+button{font-family:inherit; cursor:pointer; min-height:44px;}
+.wrap{max-width:1060px; margin:0 auto;}
+h1{font-family:"Baloo 2",cursive; font-size:clamp(30px,5.4vw,46px); margin:2px 0 0; line-height:1; letter-spacing:.3px;}
+h1 .bee{display:inline-block; animation:bob 2.4s ease-in-out infinite;}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
+.tagline{color:var(--muted); font-weight:800; margin:4px 0 12px; font-size:15px;}
+.topbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;}
+.top-actions{display:flex; gap:8px; flex-wrap:wrap;}
+.btn{
+  border:3px solid var(--ink); background:var(--panel); color:var(--ink);
+  border-radius:14px; padding:8px 16px; font-weight:900; font-size:15px;
+  box-shadow:0 4px 0 rgba(90,50,0,.35); transition:transform .08s, box-shadow .08s;
+}
+.btn:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(90,50,0,.35);}
+.btn.primary{background:var(--honey); color:#3A2200;}
+.btn.teal{background:var(--accent); color:var(--accent-ink);}
+.btn:disabled{opacity:.45; cursor:default;}
+.layout{display:grid; grid-template-columns: 240px 1fr; gap:16px; align-items:start; margin-top:6px;}
+@media (max-width:760px){ .layout{grid-template-columns:1fr;} }
+.side{display:flex; flex-direction:column; gap:12px;}
+@media (max-width:760px){ .side{flex-direction:row; align-items:stretch;} .side .card{flex:1;} }
+.card{background:var(--panel); border:3px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:12px;}
+.hud-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.hud-box{background:var(--panel2); border:2px solid var(--line); border-radius:12px; padding:7px 10px; text-align:center;}
+.hud-box .lab{font-size:11px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);}
+.hud-box .val{font-family:"Baloo 2",cursive; font-size:26px; line-height:1.05;}
+.hud-box .val.low{color:var(--danger); animation:pulse .7s infinite alternate;}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+.goal-card{text-align:left;}
+.goal-title{font-family:"Baloo 2",cursive; font-size:19px; margin:0 0 2px;}
+.goal-desc{font-size:14px; font-weight:700; color:var(--muted); margin:0 0 8px; line-height:1.35;}
+.progress{height:16px; background:rgba(120,72,0,.16); border-radius:99px; overflow:hidden; border:2px solid var(--line);}
+.progress > div{height:100%; width:0%; background:linear-gradient(90deg,var(--honey),#FFD34D); transition:width .45s ease; border-radius:99px;}
+.goal-count{font-weight:900; font-size:14px; margin-top:6px;}
+/* Honey jar */
+.jar-wrap{display:flex; flex-direction:column; align-items:center; gap:6px;}
+.jar{
+  position:relative; width:110px; height:150px;
+  border:5px solid #8a5a12; border-top-width:10px; border-radius:16px 16px 26px 26px;
+  background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.08));
+  overflow:hidden;
+}
+.jar::before{content:""; position:absolute; top:-2px; left:8px; right:8px; height:12px; background:#8a5a12; border-radius:6px; z-index:3;}
+.jar-fill{position:absolute; left:0; right:0; bottom:0; height:0%; background:linear-gradient(180deg,#FFD34D,var(--honey) 40%,var(--honey-deep)); transition:height .5s ease;}
+.jar-fill::before{content:""; position:absolute; top:-7px; left:0; right:0; height:14px; background:radial-gradient(circle at 10px 7px, #FFD34D 7px, transparent 8px), radial-gradient(circle at 34px 7px, #FFD34D 7px, transparent 8px), radial-gradient(circle at 58px 7px, #FFD34D 7px, transparent 8px), radial-gradient(circle at 82px 7px, #FFD34D 7px, transparent 8px), radial-gradient(circle at 104px 7px, #FFD34D 7px, transparent 8px);}
+.jar-shine{position:absolute; top:16px; left:10px; width:16px; height:90px; border-radius:99px; background:rgba(255,255,255,.45); z-index:2;}
+.jar-pct{font-family:"Baloo 2",cursive; font-size:22px;}
+.jar-lab{font-size:12px; font-weight:900; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; text-align:center;}
+/* Board */
+.board-card{background:var(--panel); border:3px solid var(--line); border-radius:20px; box-shadow:var(--shadow); padding:12px; position:relative;}
+.toast{
+  min-height:30px; text-align:center; font-family:"Baloo 2",cursive; font-size:clamp(17px,3.4vw,22px);
+  color:var(--ink); margin:2px 4px 10px; line-height:1.2;
+}
+.board{
+  display:grid; gap:6px; margin:0 auto; max-width:560px; width:100%;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none;
+}
+.cell{position:relative; aspect-ratio:1/1; border-radius:14px;}
+.cell.inactive{background:transparent;}
+.cell.active{background:rgba(150,95,10,.13); box-shadow:inset 0 2px 5px rgba(90,50,0,.18);}
+.tile{
+  position:absolute; inset:2px; border:none; padding:0; width:calc(100% - 4px); height:calc(100% - 4px);
+  background:transparent; display:flex; align-items:center; justify-content:center;
+}
+.hive{
+  position:relative; width:88%; height:88%;
+  border-radius:50% 50% 46% 46% / 62% 62% 34% 34%;
+  box-shadow:var(--tile-shadow);
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .15s ease;
+  overflow:hidden;
+}
+.hive::before{content:""; position:absolute; inset:0;
+  background:
+    linear-gradient(180deg, transparent 26%, rgba(90,45,0,.28) 27%, rgba(90,45,0,.28) 33%, transparent 34%),
+    linear-gradient(180deg, transparent 52%, rgba(90,45,0,.28) 53%, rgba(90,45,0,.28) 59%, transparent 60%),
+    linear-gradient(180deg, transparent 76%, rgba(90,45,0,.28) 77%, rgba(90,45,0,.28) 83%, transparent 84%);
+}
+.hive::after{content:""; position:absolute; bottom:9%; left:50%; transform:translateX(-50%); width:26%; height:20%; background:rgba(60,30,0,.55); border-radius:50% 50% 0 0;}
+.hive .mark{position:relative; z-index:2; font-weight:900; font-size:clamp(13px,2.6vw,20px); color:rgba(255,255,255,.95); text-shadow:0 2px 3px rgba(0,0,0,.4); pointer-events:none;}
+.c0 .hive{background:linear-gradient(180deg,#FFE066,#FFC93C 55%,#F0A500);}
+.c1 .hive{background:linear-gradient(180deg,#FFB25E,#FF7A1A 55%,#E85D00);}
+.c2 .hive{background:linear-gradient(180deg,#FF8FBF,#FF4D8D 55%,#D81B60);}
+.c3 .hive{background:linear-gradient(180deg,#C39BFF,#8B5CF6 55%,#6D28D9);}
+.c4 .hive{background:linear-gradient(180deg,#4FE0D2,#0FB5A8 55%,#07877D);}
+.c5 .hive{background:linear-gradient(180deg,#7CC4FF,#2A9DF4 55%,#1473C7);}
+.tile.selected .hive{transform:scale(1.14); outline:4px solid var(--ink); outline-offset:1px; z-index:3;}
+.tile:active .hive{transform:scale(.94);}
+.tile.hint .hive{animation:hintWiggle .5s ease 2;}
+@keyframes hintWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg) scale(1.08)}75%{transform:rotate(7deg) scale(1.08)}}
+.tile.popping .hive{animation:pop .26s ease forwards;}
+@keyframes pop{40%{transform:scale(1.25) rotate(4deg)}100%{transform:scale(0) rotate(-10deg); opacity:0;}}
+.tile.dropping .hive{animation:drop .28s ease;}
+@keyframes drop{from{transform:translateY(-46%)}to{transform:translateY(0)}}
+.tile.shaking .hive{animation:shake .3s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.tile.special-row .hive, .tile.special-col .hive{outline:3px dashed rgba(255,255,255,.85); outline-offset:-7px;}
+.tile.bomb .hive{background:radial-gradient(circle at 35% 30%, #FFE98A, #F5A800 45%, #8a4b00); animation:bombPulse .6s infinite alternate;}
+@keyframes bombPulse{from{transform:scale(1)}to{transform:scale(1.1)}}
+.ice-overlay{position:absolute; inset:0; z-index:4; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(150deg, rgba(190,235,255,.88), rgba(120,200,245,.75));
+  border:3px solid rgba(230,250,255,.95); display:flex; align-items:center; justify-content:center;
+  font-size:clamp(15px,3vw,24px); color:#fff; text-shadow:0 1px 3px rgba(0,90,140,.6); font-weight:900;}
+.crate{
+  position:absolute; inset:2px; border-radius:10px; pointer-events:none;
+  background:
+    linear-gradient(45deg, transparent 44%, rgba(70,40,5,.55) 45%, rgba(70,40,5,.55) 55%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, rgba(70,40,5,.55) 45%, rgba(70,40,5,.55) 55%, transparent 56%),
+    linear-gradient(180deg,#C68A3C,#9C6420);
+  border:3px solid #6E4510; box-shadow:var(--tile-shadow);
+  display:flex; align-items:center; justify-content:center;
+}
+.crate .hp{font-family:"Baloo 2",cursive; color:#FFF3D0; text-shadow:0 2px 2px rgba(0,0,0,.5); font-size:clamp(14px,3vw,22px); background:rgba(70,40,5,.45); border-radius:99px; width:34px; height:34px; display:flex; align-items:center; justify-content:center;}
+.crate.hurt{animation:shake .3s ease;}
+.queen .hive{background:linear-gradient(180deg,#FFF3A6,#FFD21F 55%,#E8A800); outline:3px solid #fff3; }
+.queen .mark{font-size:clamp(16px,3.4vw,26px);}
+.float-pop{
+  position:absolute; z-index:30; pointer-events:none; font-family:"Baloo 2",cursive; font-weight:800;
+  color:var(--honey-deep); text-shadow:0 2px 0 #fff, 0 4px 10px rgba(0,0,0,.2); font-size:26px;
+  animation:floatUp 1s ease forwards;
+}
+@media (prefers-color-scheme: dark){ .float-pop{color:#FFD34D; text-shadow:0 2px 0 #000, 0 4px 10px rgba(0,0,0,.5);} }
+@keyframes floatUp{from{opacity:0; transform:translateY(8px) scale(.8)}20%{opacity:1; transform:translateY(0) scale(1.15)}to{opacity:0; transform:translateY(-56px) scale(1)}}
+.howto{font-size:13.5px; font-weight:700; color:var(--muted); line-height:1.5; margin:10px 2px 0;}
+.howto b{color:var(--ink);}
+/* Modals */
+.overlay{position:fixed; inset:0; background:rgba(40,22,0,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:50;}
+.overlay.show{display:flex;}
+.modal{background:var(--panel); color:var(--ink); border:4px solid var(--line); border-radius:22px; box-shadow:var(--shadow); max-width:520px; width:100%; padding:22px; text-align:center; max-height:92vh; overflow:auto;}
+.modal h2{font-family:"Baloo 2",cursive; margin:0 0 4px; font-size:32px; line-height:1.1;}
+.modal .quip{font-size:17px; font-weight:800; color:var(--muted); margin:6px 0 12px; line-height:1.4;}
+.modal .goal-big{font-size:17px; font-weight:900; background:var(--panel2); border:2px solid var(--line); border-radius:12px; padding:10px 12px; margin:0 0 14px; line-height:1.45;}
+.modal .row{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px;}
+.stars{font-size:46px; letter-spacing:6px; margin:4px 0;}
+.stars .on{color:var(--honey); text-shadow:0 3px 0 rgba(120,72,0,.35);}
+.stars .off{color:rgba(120,90,20,.25);}
+.big-score{font-family:"Baloo 2",cursive; font-size:24px; margin:2px 0 8px;}
+/* Level map */
+.map-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; margin-top:12px;}
+.map-node{border:3px solid var(--ink); border-radius:16px; background:var(--panel2); padding:10px 6px; font-weight:900; box-shadow:0 3px 0 rgba(90,50,0,.3);}
+.map-node .n{font-family:"Baloo 2",cursive; font-size:24px; display:block;}
+.map-node .t{font-size:11.5px; color:var(--muted); display:block; line-height:1.25; min-height:28px;}
+.map-node .s{color:var(--honey-deep); font-size:15px; letter-spacing:2px;}
+.map-node.locked{opacity:.45;}
+.map-node.done{border-color:var(--good);}
+.confetti{position:fixed; top:-20px; z-index:60; pointer-events:none; font-size:22px; animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(105vh) rotate(340deg);}}
+footer{margin-top:18px; text-align:center; color:var(--muted); font-weight:800; font-size:14px;}
+footer .credit{font-family:"Baloo 2",cursive; font-size:17px; color:var(--ink);}
+.legend{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+.legend span{font-size:12px; font-weight:900; background:var(--panel2); border:2px solid var(--line); border-radius:99px; padding:4px 10px;}
+@media (prefers-reduced-motion: reduce){ *{animation-duration:.001s !important; transition-duration:.001s !important;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1><span class="bee">🐝</span> Honey Hive Match</h1>
+      <p class="tagline">Match the hives. Fill the jar. Ignore the bees' opinions.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="mapBtn" type="button">🗺️ Level Map</button>
+      <button class="btn" id="hintBtn" type="button">💡 Hint</button>
+      <button class="btn" id="soundBtn" type="button">🔊 Sound: On</button>
+      <button class="btn" id="restartBtn" type="button">↺ Restart</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="side">
+      <div class="card">
+        <div class="hud-grid">
+          <div class="hud-box"><div class="lab">Level</div><div class="val" id="hudLevel">1</div></div>
+          <div class="hud-box"><div class="lab">Moves Left</div><div class="val" id="hudMoves">–</div></div>
+          <div class="hud-box"><div class="lab">Score</div><div class="val" id="hudScore">0</div></div>
+          <div class="hud-box"><div class="lab">Best Combo</div><div class="val" id="hudCombo">×1</div></div>
+        </div>
+        <div style="height:10px"></div>
+        <div class="goal-card">
+          <p class="goal-title" id="goalTitle">Goal</p>
+          <p class="goal-desc" id="goalDesc"></p>
+          <div class="progress"><div id="goalBar"></div></div>
+          <div class="goal-count" id="goalCount"></div>
+        </div>
+        <div class="legend">
+          <span>↔ Row Blaster</span><span>↕ Column Blaster</span><span>💥 Honey Bomb</span><span>🧊 Frozen Hive</span><span>📦 Crate</span><span>👑 Queen Bee</span>
+        </div>
+      </div>
+      <div class="card jar-wrap">
+        <div class="jar"><div class="jar-fill" id="jarFill"></div><div class="jar-shine"></div></div>
+        <div class="jar-pct" id="jarPct">0%</div>
+        <div class="jar-lab">Honey Jar<br>Goal Progress</div>
+      </div>
+    </div>
+
+    <div class="board-card" id="boardCard">
+      <div class="toast" id="toast">Tap a hive, then tap a neighbour to swap it.</div>
+      <div class="board" id="board" role="grid" aria-label="Hive board"></div>
+      <p class="howto"><b>How to play:</b> Tap a hive, then an adjacent hive to swap. Match <b>3</b> to pop them. Match <b>4</b> to build a Blaster that clears a whole row or column when matched. Match <b>5</b> for a Honey Bomb — swap it with any hive to wipe out that whole colour (or double-tap it for a 3×3 blast). Frozen hives can't move — match them to thaw them. Crates break when you match next to them. Run out of moves before the goal and, well… the bees will have words.</p>
+    </div>
+  </div>
+
+  <footer>
+    <div class="credit">A game by Jon Waldner</div>
+    <div>456 hives a day in his prime. This board is the retirement plan.</div>
+  </footer>
+</div>
+
+<!-- Level intro / win / fail modal -->
+<div class="overlay" id="modalOverlay">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<!-- Level map modal -->
+<div class="overlay" id="mapOverlay">
+  <div class="modal">
+    <h2>🍯 The Apiary Trail</h2>
+    <p class="quip">Ten levels of escalating nonsense. Beat one to unlock the next. No pressure.</p>
+    <div class="map-grid" id="mapGrid"></div>
+    <div class="row"><button class="btn primary" id="mapClose" type="button">Back to the hives</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============ SAYINGS (sarcastic, rotated randomly) ============ */
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+var comboLines = [
+  "Oh look, a combo. The bees are thrilled.",
+  "Cascade! Gravity did half of that, but take the credit.",
+  "Again?! The hives have filed a formal complaint.",
+  "Combo! The queen pretends not to be impressed. She is.",
+  "Look at you, chaining matches like you planned it.",
+  "The bees are buzzing. That's either approval or a warning.",
+  "A cascade. Somewhere, a physics teacher nods slowly."
+];
+var match4Lines = [
+  "Four in a row. The bees demand a raise.",
+  "Match-4! A Blaster is born. Try not to waste it.",
+  "Four! Statistically unlikely. Emotionally satisfying.",
+  "Big match. The hive next door is jealous."
+];
+var match5Lines = [
+  "Five in a row. Show-off.",
+  "FIVE! A Honey Bomb! Somewhere a bear just felt a disturbance.",
+  "Match-5. The bees are updating your employee file to 'concerning'.",
+  "Five in a row. Frame it. Tell the grandkids."
+];
+var invalidLines = [
+  "Bold move. Wrong, but bold.",
+  "Those don't match. Points for confidence, though.",
+  "The bees saw that. They're judging.",
+  "Nope. The hives refuse to cooperate.",
+  "That swap did nothing. A metaphor for something, probably."
+];
+var winLines = [
+  "Filled it. Somewhere a bear is furious.",
+  "You win. The bees will allow it. This time.",
+  "Level cleared! The queen sends a tiny, grudging nod.",
+  "Done! The honey is safe. The dignity of the hives is not.",
+  "Victory. Try to act like this happens all the time.",
+  "Cleared! The bees are already gossiping about your technique."
+];
+var failLines = [
+  "The jar's empty and so is your strategy.",
+  "Out of moves. The bees voted. It wasn't close.",
+  "Failed. The queen has seen the footage.",
+  "So close. 'So close' is doing a lot of work in that sentence.",
+  "The hives remain unbroken. Smug, even.",
+  "Out of moves. The honey stays in the flowers, apparently."
+];
+var shuffleLines = [
+  "No moves left on the board. Shuffling. The bees pretend this was planned.",
+  "Dead board. Rearranging the furniture. You're welcome.",
+  "No possible moves. The bees blame the layout. Sure."
+];
+var iceLines = [ "Thawed one. It sends its regards.", "Ice cracked. The hive inside is furious and free." ];
+var crateLines = [ "Crate smashed. Very satisfying. Very splintery.", "Another crate gone. The warehouse weeps." ];
+
+/* ============ LEVELS ============ */
+/* shapes: full, notched, corners, hole, split, steps, diamond, grand */
+var LEVELS = [
+  { name:"First Pour", shape:"full", colors:4, moves:22, goalType:"honey", goal:260,
+    desc:"Fill the honey jar with 260 honey.", quip:"Level 1. Fill the jar. Try to look surprised when it works." },
+  { name:"Notched Comb", shape:"notched", colors:4, moves:22, goalType:"honey", goal:420,
+    desc:"Fill the honey jar with 420 honey. The corners have gone missing. Nobody's talking.", quip:"Level 2. Corners cut. The architect was a bee with opinions." },
+  { name:"Cold Snap", shape:"full", colors:5, moves:24, goalType:"ice", goal:12,
+    desc:"Thaw all 12 frozen hives by matching them.", quip:"Level 3. Frozen hives. Winter came for the honey. Rude." },
+  { name:"Crate Expectations", shape:"corners", colors:5, moves:24, goalType:"crate", goal:10,
+    desc:"Smash 10 wooden crates by matching next to them.", quip:"Level 4. The hives have unionized. The crates are management." },
+  { name:"Her Majesty's Commute", shape:"full", colors:5, moves:26, goalType:"queen", goal:1,
+    desc:"Guide the Queen Bee tile down to the bottom row. Clear what's under her, or swap her downward.", quip:"Level 5. Escort the queen. She has rated your service 3 stars so far." },
+  { name:"The Donut Hole", shape:"hole", colors:5, moves:24, goalType:"honey", goal:640,
+    desc:"Fill the honey jar with 640 honey. Mind the hole in the middle.", quip:"Level 6. There's a hole in the board. The bees call it 'the lounge'." },
+  { name:"Split Decision", shape:"split", colors:6, moves:26, goalType:"ice", goal:16,
+    desc:"Thaw 16 frozen hives on a split board. Six hive colours now. Chaos was requested.", quip:"Level 7. Six colours. The hives have diversified. Your odds have not." },
+  { name:"Crate & Barrel", shape:"steps", colors:6, moves:26, goalType:"crate", goal:14,
+    desc:"Smash 14 crates. Some are reinforced — they take two hits.", quip:"Level 8. More crates. Someone ordered too many crates." },
+  { name:"Diamond Descent", shape:"diamond", colors:6, moves:28, goalType:"queen", goal:1,
+    desc:"Guide the Queen down through a diamond-shaped board to the bottom.", quip:"Level 9. A diamond board. Fancy. The queen approves of exactly one thing here." },
+  { name:"The Grand Apiary", shape:"grand", colors:6, moves:28, goalType:"honey", goal:950,
+    desc:"The finale: 950 honey, six colours, holes AND missing corners. Show-off territory.", quip:"Level 10. Everything at once. The bees brought popcorn." }
+];
+var ROWS = 8, COLS = 8;
+
+/* ============ STATE ============ */
+var levelIdx = 0, board = [], movesLeft = 0, score = 0, honey = 0;
+var goalProgress = 0, selected = null, busy = false, gameOver = false;
+var bestCombo = 1, totalScore = 0;
+var unlocked = 1, starsEarned = {}; // in-memory only, this session
+var soundOn = true, audioCtx = null, lastTap = {r:-1,c:-1,t:0};
+
+function isActiveCell(lv, r, c){
+  switch(lv.shape){
+    case "full": return true;
+    case "notched": return !((r<2&&c<2)||(r<2&&c>5));
+    case "corners": return !((r<2&&c<2)||(r<2&&c>5)||(r>5&&c<2)||(r>5&&c>5));
+    case "hole": return !(r>=3&&r<=4&&c>=3&&c<=4);
+    case "split": return !(c>=3&&c<=4&&r>=2&&r<=5);
+    case "steps": return !((r>5&&c<2)||(r>5&&c>5)||(r<1&&c<1)||(r<1&&c>6));
+    case "diamond": return (Math.abs(r-3.5)+Math.abs(c-3.5)) <= 5.2;
+    case "grand": return !((r<2&&c<2)||(r<2&&c>5)||(r>5&&c<2)||(r>5&&c>5)||(r>=3&&r<=4&&c>=3&&c<=4));
+  }
+  return true;
+}
+function lv(){ return LEVELS[levelIdx]; }
+function randColor(){ return Math.floor(Math.random()*lv().colors); }
+
+function bottomRowForCol(c){
+  for(var r=ROWS-1;r>=0;r--){ if(isActiveCell(lv(),r,c)) return r; }
+  return -1;
+}
+
+/* ============ BOARD CREATION ============ */
+function newTile(r,c,avoid){
+  var col;
+  do { col = randColor(); }
+  while(avoid && (
+    (c>=2 && board[r][c-1] && board[r][c-2] && board[r][c-1].color===col && board[r][c-2].color===col) ||
+    (r>=2 && board[r-1][c] && board[r-2][c] && board[r-1][c].color===col && board[r-2][c].color===col)
+  ));
+  return { kind:"tile", color:col, special:null, ice:0 };
+}
+function createBoard(){
+  var L = lv();
+  board = [];
+  for(var r=0;r<ROWS;r++){ board.push([]);
+    for(var c=0;c<COLS;c++){
+      if(!isActiveCell(L,r,c)) board[r].push(null);
+      else board[r].push(newTile(r,c,true));
+    }
+  }
+  // crates
+  if(L.goalType==="crate"){
+    var spots = crateSpots(L);
+    for(var i=0;i<spots.length;i++){
+      var s = spots[i];
+      board[s.r][s.c] = { kind:"crate", hp:(levelIdx>=7 && i%3===0)?2:1 };
+    }
+  }
+  // ice
+  if(L.goalType==="ice"){
+    var placed = 0, guard = 0;
+    while(placed < L.goal && guard++ < 500){
+      var rr = Math.floor(Math.random()*ROWS), cc = Math.floor(Math.random()*COLS);
+      var cell = board[rr] && board[rr][cc];
+      if(cell && cell.kind==="tile" && !cell.ice){ cell.ice = 1; placed++; }
+    }
+  }
+  // queen
+  if(L.goalType==="queen"){
+    var qc = 3;
+    while(!isActiveCell(L,0,qc) && qc < COLS-1) qc++;
+    board[0][qc] = { kind:"queen", color:-1, special:null, ice:0 };
+  }
+  var tries = 0;
+  while(!hasPossibleMove() && tries++ < 40) reshuffleColors(true);
+}
+function crateSpots(L){
+  var all = [];
+  for(var r=1;r<ROWS-1;r++) for(var c=0;c<COLS;c++)
+    if(isActiveCell(L,r,c)) all.push({r:r,c:c});
+  // shuffle
+  for(var i=all.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=all[i]; all[i]=all[j]; all[j]=t; }
+  return all.slice(0, L.goal);
+}
+function reshuffleColors(silent){
+  var cells = [];
+  for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
+    var cell = board[r][c];
+    if(cell && cell.kind==="tile" && !cell.ice && !cell.special) cells.push(cell);
+  }
+  var guard = 0;
+  do {
+    for(var i=0;i<cells.length;i++) cells[i].color = randColor();
+    guard++;
+  } while((findMatches().groups.length>0 || !hasPossibleMove()) && guard<60);
+  if(!silent) say(pick(shuffleLines));
+}
+
+/* ============ MATCH FINDING ============ */
+function findMatches(){
+  var groups = [], seen = {};
+  var r,c,len,start;
+  // horizontal
+  for(r=0;r<ROWS;r++){ c=0;
+    while(c<COLS){
+      var cell = board[r][c];
+      if(!cell || cell.kind!=="tile"){ c++; continue; }
+      len=1;
+      while(c+len<COLS && board[r][c+len] && board[r][c+len].kind==="tile" && board[r][c+len].color===cell.color) len++;
+      if(len>=3){
+        var g={cells:[],color:cell.color,dir:"h",len:len};
+        for(var k=0;k<len;k++){ g.cells.push({r:r,c:c+k}); seen[r+","+(c+k)]=true; }
+        groups.push(g);
+      }
+      c+=len;
+    }
+  }
+  // vertical
+  for(c=0;c<COLS;c++){ r=0;
+    while(r<ROWS){
+      var cell2 = board[r][c];
+      if(!cell2 || cell2.kind!=="tile"){ r++; continue; }
+      len=1;
+      while(r+len<ROWS && board[r+len][c] && board[r+len][c].kind==="tile" && board[r+len][c].color===cell2.color) len++;
+      if(len>=3){
+        var g2={cells:[],color:cell2.color,dir:"v",len:len};
+        for(var k2=0;k2<len;k2++){ g2.cells.push({r:r+k2,c:c}); seen[(r+k2)+","+c]=true; }
+        groups.push(g2);
+      }
+      r+=len;
+    }
+  }
+  var set = Object.keys(seen).map(function(k){ var p=k.split(","); return {r:+p[0],c:+p[1]}; });
+  return { groups:groups, set:set };
+}
+function hasPossibleMove(){
+  // any special or bomb on board counts as a move
+  for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
+    var cell = board[r][c];
+    if(cell && cell.kind==="tile" && cell.special) return true;
+    if(cell && cell.kind==="queen") return true;
+  }
+  var dirs=[[0,1],[1,0]];
+  for(var r2=0;r2<ROWS;r2++) for(var c2=0;c2<COLS;c2++){
+    var a = board[r2][c2];
+    if(!a || a.kind!=="tile" || a.ice) continue;
+    for(var d=0;d<2;d++){
+      var nr=r2+dirs[d][0], nc=c2+dirs[d][1];
+      if(nr>=ROWS||nc>=COLS) continue;
+      var b = board[nr][nc];
+      if(!b || b.kind!=="tile" || b.ice) continue;
+      // swap test
+      board[r2][c2]=b; board[nr][nc]=a;
+      var ok = findMatches().set.length>0;
+      board[r2][c2]=a; board[nr][nc]=b;
+      if(ok) return true;
+    }
+  }
+  return false;
+}
+function findHint(){
+  var dirs=[[0,1],[1,0]];
+  for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
+    var a = board[r][c];
+    if(!a || a.kind!=="tile" || a.ice) continue;
+    for(var d=0;d<2;d++){
+      var nr=r+dirs[d][0], nc=c+dirs[d][1];
+      if(nr>=ROWS||nc>=COLS) continue;
+      var b = board[nr][nc];
+      if(!b || b.kind!=="tile" || b.ice) continue;
+      board[r][c]=b; board[nr][nc]=a;
+      var ok = findMatches().set.length>0;
+      board[r][c]=a; board[nr][nc]=b;
+      if(ok) return [{r:r,c:c},{r:nr,c:nc}];
+    }
+  }
+  return null;
+}
+
+/* ============ AUDIO ============ */
+function beep(freq, dur, type, vol, when){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (when||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.15, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+function popSound(cascade){ beep(420 + cascade*90 + Math.random()*60, 0.12, "triangle", 0.18); }
+function swapSound(){ beep(300,0.07,"sine",0.08); }
+function failSound(){ beep(220,0.25,"sawtooth",0.07); beep(160,0.4,"sawtooth",0.07,0.18); }
+function winSound(){ [523,659,784,1047].forEach(function(f,i){ beep(f,0.22,"triangle",0.16,i*0.11); }); }
+
+/* ============ RENDER ============ */
+var boardEl = document.getElementById("board");
+function say(txt){ document.getElementById("toast").textContent = txt; }
+function render(){
+  boardEl.style.gridTemplateColumns = "repeat("+COLS+", 1fr)";
+  boardEl.innerHTML = "";
+  for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
+    var cell = board[r][c];
+    var div = document.createElement("div");
+    if(!cell && !isActiveCell(lv(),r,c)){ div.className="cell inactive"; boardEl.appendChild(div); continue; }
+    div.className = "cell active";
+    div.dataset.r=r; div.dataset.c=c;
+    if(cell && cell.kind==="crate"){
+      var cr = document.createElement("div"); cr.className="crate"; cr.id="crate-"+r+"-"+c;
+      cr.innerHTML = '<div class="hp">'+cell.hp+'</div>';
+      div.appendChild(cr);
+    } else if(cell){
+      var btn = document.createElement("button");
+      btn.type="button";
+      btn.className = "tile" + (cell.kind==="queen" ? " queen" : " c"+cell.color)
+        + (cell.special==="row" ? " special-row" : cell.special==="col" ? " special-col" : cell.special==="bomb" ? " bomb" : "")
+        + (selected && selected.r===r && selected.c===c ? " selected" : "");
+      btn.id = "tile-"+r+"-"+c;
+      btn.setAttribute("aria-label", cell.kind==="queen" ? "Queen bee" : "Hive");
+      var mark = "";
+      if(cell.kind==="queen") mark = "👑";
+      else if(cell.special==="row") mark = "↔";
+      else if(cell.special==="col") mark = "↕";
+      else if(cell.special==="bomb") mark = "💥";
+      btn.innerHTML = '<div class="hive"><span class="mark">'+mark+'</span></div>' + (cell.ice ? '<div class="ice-overlay">❄</div>' : '');
+      (function(rr,cc){ btn.addEventListener("click", function(){ onTap(rr,cc); }); })(r,c);
+      div.appendChild(btn);
+    }
+    boardEl.appendChild(div);
+  }
+  updateHUD();
+}
+function updateHUD(){
+  document.getElementById("hudLevel").textContent = (levelIdx+1) + " · " + lv().name;
+  var mv = document.getElementById("hudMoves");
+  mv.textContent = movesLeft;
+  mv.className = "val" + (movesLeft<=5 && !gameOver ? " low" : "");
+  document.getElementById("hudScore").textContent = score;
+  document.getElementById("hudCombo").textContent = "×" + bestCombo;
+  var L = lv();
+  var pct = Math.min(100, Math.round(goalProgress / L.goal * 100));
+  if(L.goalType==="queen"){
+    var q = findQueen();
+    if(q){ pct = Math.round(q.r / Math.max(1,bottomRowForCol(q.c)) * 100); if(q.r===bottomRowForCol(q.c)) pct=100; }
+  }
+  document.getElementById("goalBar").style.width = pct + "%";
+  document.getElementById("jarFill").style.height = pct + "%";
+  document.getElementById("jarPct").textContent = pct + "%";
+  document.getElementById("goalTitle").textContent = goalTitleText();
+  document.getElementById("goalDesc").textContent = L.desc;
+  document.getElementById("goalCount").textContent = goalCountText(pct);
+}
+function goalTitleText(){
+  switch(lv().goalType){
+    case "honey": return "🍯 Fill the Honey Jar";
+    case "ice": return "🧊 Thaw the Frozen Hives";
+    case "crate": return "📦 Smash the Crates";
+    case "queen": return "👑 Queen to the Bottom";
+  } return "Goal";
+}
+function goalCountText(pct){
+  var L = lv();
+  switch(L.goalType){
+    case "honey": return honey + " / " + L.goal + " honey";
+    case "ice": return goalProgress + " / " + L.goal + " thawed";
+    case "crate": return goalProgress + " / " + L.goal + " smashed";
+    case "queen": return pct + "% of the way down";
+  } return "";
+}
+function findQueen(){
+  for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
+    var cell = board[r][c];
+    if(cell && cell.kind==="queen") return {r:r,c:c};
+  }
+  return null;
+}
+function floatPop(r, c, txt){
+  var card = document.getElementById("boardCard");
+  var el = document.getElementById("tile-"+r+"-"+c) || document.getElementById("crate-"+r+"-"+c);
+  var pop = document.createElement("div");
+  pop.className = "float-pop"; pop.textContent = txt;
+  if(el){
+    var br = card.getBoundingClientRect(), er = el.getBoundingClientRect();
+    pop.style.left = (er.left - br.left + er.width/2 - 20) + "px";
+    pop.style.top = (er.top - br.top - 6) + "px";
+  } else { pop.style.left="45%"; pop.style.top="40%"; }
+  card.appendChild(pop);
+  setTimeout(function(){ pop.remove(); }, 1000);
+}
+
+/* ============ GAME FLOW ============ */
+function startLevel(idx, showIntro){
+  levelIdx = idx;
+  movesLeft = lv().moves; score = 0; honey = 0; goalProgress = 0;
+  bestCombo = 1; selected = null; busy = false; gameOver = false;
+  createBoard();
+  render();
+  if(showIntro) showIntroModal();
+  else say(lv().quip);
+}
+function goalMet(){
+  var L = lv();
+  if(L.goalType==="queen"){
+    var q = findQueen();
+    return q && q.r === bottomRowForCol(q.c);
+  }
+  return goalProgress >= L.goal;
+}
+function starCount(){
+  var ratio = movesLeft / lv().moves;
+  if(ratio >= 0.3) return 3;
+  if(ratio >= 0.12) return 2;
+  return 1;
+}
+function endWin(){
+  gameOver = true;
+  var stars = starCount();
+  if(!starsEarned[levelIdx] || starsEarned[levelIdx] < stars) starsEarned[levelIdx] = stars;
+  totalScore += score;
+  if(levelIdx+1 < LEVELS.length) unlocked = Math.max(unlocked, levelIdx+2);
+  else unlocked = Math.max(unlocked, LEVELS.length);
+  winSound();
+  confetti();
+  var isLast = levelIdx+1 >= LEVELS.length;
+  showModal(
+    '<div class="stars">' + starHTML(stars) + '</div>' +
+    '<h2>' + (isLast ? "🏆 Whole Apiary Cleared!" : "Level " + (levelIdx+1) + " Cleared!") + '</h2>' +
+    '<p class="quip">' + pick(winLines) + '</p>' +
+    '<div class="big-score">Score: ' + score + ' &nbsp;·&nbsp; Moves to spare: ' + movesLeft + '</div>' +
+    '<p class="quip">' + (isLast ? "That's every level. The bees are retiring you with full honours and mild fear." : "Level " + (levelIdx+2) + " unlocked. It has heard about you.") + '</p>' +
+    '<div class="row">' +
+      (isLast ? '' : '<button class="btn primary" id="mNext" type="button">Next Level →</button>') +
+      '<button class="btn" id="mReplay" type="button">Replay</button>' +
+      '<button class="btn teal" id="mMap" type="button">Level Map</button>' +
+    '</div>'
+  );
+  var n = document.getElementById("mNext");
+  if(n) n.onclick = function(){ hideModal(); startLevel(levelIdx+1, true); };
+  document.getElementById("mReplay").onclick = function(){ hideModal(); startLevel(levelIdx, false); };
+  document.getElementById("mMap").onclick = function(){ hideModal(); openMap(); };
+}
+function endFail(){
+  gameOver = true;
+  failSound();
+  showModal(
+    '<h2>🍯 Out of Moves</h2>' +
+    '<p class="quip">' + pick(failLines) + '</p>' +
+    '<div class="goal-big">' + goalTitleText() + '<br>' + goalCountText(Math.round(goalProgress/Math.max(1,lv().goal)*100)) + ' — so near, and yet so far.</div>' +
+    '<div class="big-score">Score this attempt: ' + score + '</div>' +
+    '<div class="row">' +
+      '<button class="btn primary" id="mRetry" type="button">↺ Try Again</button>' +
+      '<button class="btn teal" id="mMap2" type="button">Level Map</button>' +
+    '</div>'
+  );
+  document.getElementById("mRetry").onclick = function(){ hideModal(); startLevel(levelIdx, false); };
+  document.getElementById("mMap2").onclick = function(){ hideModal(); openMap(); };
+}
+function starHTML(n){
+  var s = "";
+  for(var i=1;i<=3;i++) s += '<span class="'+(i<=n?"on":"off")+'">★</span>';
+  return s;
+}
+function confetti(){
+  var bits = ["🍯","🐝","✨","🌼","⭐"];
+  for(var i=0;i<26;i++){
+    var el = document.createElement("div");
+    el.className = "confetti"; el.textContent = pick(bits);
+    el.style.left = Math.random()*100 + "vw";
+    el.style.animationDuration = (1.6 + Math.random()*1.8) + "s";
+    el.style.animationDelay = (Math.random()*0.5) + "s";
+    document.body.appendChild(el);
+    (function(e){ setTimeout(function(){ e.remove(); }, 4200); })(el);
+  }
+}
+
+/* ============ MODALS / MAP ============ */
+function showModal(html){
+  document.getElementById("modalBox").innerHTML = html;
+  document.getElementById("modalOverlay").classList.add("show");
+}
+function hideModal(){ document.getElementById("modalOverlay").classList.remove("show"); }
+function showIntroModal(){
+  var L = lv();
+  showModal(
+    '<h2>Level ' + (levelIdx+1) + ': ' + L.name + '</h2>' +
+    '<p class="quip">' + L.quip + '</p>' +
+    '<div class="goal-big">' + goalTitleText() + '<br>' + L.desc + '<br>⏱️ ' + L.moves + ' moves. That\'s all. Spend them like you mean it.</div>' +
+    '<div class="row"><button class="btn primary" id="mStart" type="button">Start Matching</button>' +
+    '<button class="btn teal" id="mMapI" type="button">Level Map</button></div>'
+  );
+  document.getElementById("mStart").onclick = function(){ hideModal(); say("Tap a hive, then a neighbour to swap it."); };
+  document.getElementById("mMapI").onclick = function(){ hideModal(); openMap(); };
+}
+function openMap(){
+  var grid = document.getElementById("mapGrid");
+  grid.innerHTML = "";
+  LEVELS.forEach(function(L, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    var locked = i+1 > unlocked;
+    b.className = "map-node" + (locked ? " locked" : "") + (starsEarned[i] ? " done" : "");
+    b.disabled = locked;
+    var st = "";
+    if(starsEarned[i]) st = "★".repeat(starsEarned[i]) + "☆".repeat(3-starsEarned[i]);
+    else st = locked ? "🔒" : "☆☆☆";
+    b.innerHTML = '<span class="n">' + (i+1) + '</span><span class="t">' + L.name + '</span><span class="s">' + st + '</span>';
+    b.onclick = function(){ document.getElementById("mapOverlay").classList.remove("show"); startLevel(i, true); };
+    grid.appendChild(b);
+  });
+  document.getElementById("mapOverlay").classList.add("show");
+}
+document.getElementById("mapClose").onclick = function(){ document.getElementById("mapOverlay").classList.remove("show"); };
+document.getElementById("mapBtn").onclick = openMap;
+document.getElementById("restartBtn").onclick = function(){ if(!busy) startLevel(levelIdx, false); };
+document.getElementById("soundBtn").onclick = function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊 Sound: On" : "🔇 Sound: Off";
+  if(soundOn) beep(660,0.1,"triangle",0.12);
+};
+document.getElementById("hintBtn").onclick = function(){
+  if(busy || gameOver) return;
+  var h = findHint();
+  if(!h){ say(pick(shuffleLines)); return; }
+  say("Psst. Try the wiggling ones. You didn't hear it from the bees.");
+  h.forEach(function(p){
+    var el = document.getElementById("tile-"+p.r+"-"+p.c);
+    if(el){ el.classList.add("hint"); setTimeout(function(){ el.classList.remove("hint"); }, 1100); }
+  });
+};
+
+/* ============ INTERACTION ============ */
+function movable(cell){ return cell && (cell.kind==="tile" || cell.kind==="queen") && !cell.ice; }
+function onTap(r, c){
+  if(busy || gameOver) return;
+  var cell = board[r][c];
+  var now = Date.now();
+  // double-tap special detonation
+  if(lastTap.r===r && lastTap.c===c && now-lastTap.t < 450 && cell && cell.kind==="tile" && cell.special){
+    lastTap = {r:-1,c:-1,t:0}; selected = null;
+    detonateSpecial(r, c);
+    return;
+  }
+  lastTap = {r:r, c:c, t:now};
+  if(!selected){
+    if(!cell){ return; }
+    if(cell.kind==="crate"){ say("That's a crate. Match next to it to smash it. It's load-bearing honey furniture."); return; }
+    if(cell.ice){ shakeTile(r,c); say("Frozen solid. Match it to thaw it — it can't go anywhere until then."); return; }
+    if(movable(cell)){ selected = {r:r,c:c}; render(); }
+    return;
+  }
+  if(selected.r===r && selected.c===c){ selected = null; render(); return; }
+  var dist = Math.abs(selected.r-r) + Math.abs(selected.c-c);
+  if(dist === 1){
+    var a = selected; selected = null;
+    attemptSwap(a, {r:r,c:c});
+  } else {
+    if(movable(cell)) { selected = {r:r,c:c}; render(); }
+    else { selected = null; render(); }
+  }
+}
+function shakeTile(r,c){
+  var el = document.getElementById("tile-"+r+"-"+c);
+  if(el){ el.classList.add("shaking"); setTimeout(function(){ el.classList.remove("shaking"); }, 320); }
+}
+function swapCells(a, b){
+  var t = board[a.r][a.c]; board[a.r][a.c] = board[b.r][b.c]; board[b.r][b.c] = t;
+}
+function attemptSwap(a, b){
+  var ca = board[a.r][a.c], cb = board[b.r][b.c];
+  if(!ca || !cb) { render(); return; }
+  if(cb.kind==="crate" || ca.kind==="crate"){ say("Crates don't swap. Crates barely do anything. That's the problem."); render(); return; }
+  if(ca.ice || cb.ice){ shakeTile(ca.ice?a.r:b.r, ca.ice?a.c:b.c); say("Frozen solid. Match it to thaw it first."); render(); return; }
+  busy = true;
+  // Queen swap: always allowed, counts as a move
+  if(ca.kind==="queen" || cb.kind==="queen"){
+    swapCells(a,b); movesLeft--; swapSound(); render();
+    setTimeout(function(){
+      applyGravity(); render();
+      setTimeout(function(){ busy=false; afterTurn(); }, 240);
+    }, 180);
+    return;
+  }
+  // Bomb swap
+  if(ca.special==="bomb" || cb.special==="bomb"){
+    var bombPos = ca.special==="bomb" ? a : b;
+    var other = ca.special==="bomb" ? cb : ca;
+    movesLeft--; swapSound();
+    bombSwap(bombPos, other.color);
+    return;
+  }
+  swapCells(a,b); swapSound(); render();
+  var m = findMatches();
+  var specialUsed = (ca.special && m.set.some(function(p){return (p.r===b.r&&p.c===b.c);})) ||
+                    (cb.special && m.set.some(function(p){return (p.r===a.r&&p.c===a.c);}));
+  if(m.set.length===0 && !specialUsed){
+    setTimeout(function(){
+      swapCells(a,b); render(); failSound(); say(pick(invalidLines)); busy=false;
+    }, 220);
+    return;
+  }
+  movesLeft--;
+  setTimeout(function(){ resolveBoard(1, a, b); }, 200);
+}
+function afterTurn(){
+  if(gameOver) return;
+  if(goalMet()){ endWin(); return; }
+  if(movesLeft <= 0){ endFail(); return; }
+  if(!hasPossibleMove()){ reshuffleColors(false); render(); }
+}
+
+/* ============ SPECIALS ============ */
+function detonateSpecial(r, c){
+  var cell = board[r][c];
+  if(!cell || !cell.special) return;
+  busy = true; movesLeft--;
+  if(cell.special==="bomb"){ bombBlast(r,c); }
+  else {
+    var popSet = {};
+    if(cell.special==="row"){ for(var cc=0;cc<COLS;cc++) if(isActiveCell(lv(),r,cc)) popSet[r+","+cc]=true; }
+    else { for(var rr=0;rr<ROWS;rr++) if(isActiveCell(lv(),rr,c)) popSet[rr+","+c]=true; }
+    popCells(Object.keys(popSet).map(function(k){var p=k.split(",");return{r:+p[0],c:+p[1]};}), 1, null);
+  }
+}
+function bombSwap(bombPos, color){
+  var popSet = [{r:bombPos.r, c:bombPos.c}];
+  for(var r=0;r<ROWS;r++) for(var c=0;c<COLS;c++){
+    var cell = board[r][c];
+    if(cell && cell.kind==="tile" && cell.color===color) popSet.push({r:r,c:c});
+  }
+  say("Honey Bomb away. That colour had it coming.");
+  popCells(popSet, 1, null);
+}
+function bombBlast(r, c){
+  var popSet = [];
+  for(var rr=r-1;rr<=r+1;rr++) for(var cc=c-1;cc<=c+1;cc++){
+    if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&isActiveCell(lv(),rr,cc)) popSet.push({r:rr,c:cc});
+  }
+  say("Boom. A 3×3 apology to that neighbourhood.");
+  popCells(popSet, 1, null);
+}
+
+/* ============ RESOLUTION ============ */
+function resolveBoard(cascade, swapA, swapB){
+  var m = findMatches();
+  if(m.set.length===0){
+    applyGravity(); render();
+    setTimeout(function(){ busy=false; afterTurn(); }, 200);
+    return;
+  }
+  // Decide special creation: biggest group first
+  var createAt = null, createType = null, createColor = null;
+  var sorted = m.groups.slice().sort(function(x,y){ return y.len - x.len; });
+  var big = sorted[0];
+  if(big.len >= 4){
+    createType = big.len >= 5 ? "bomb" : (big.dir==="h" ? "row" : "col");
+    createColor = big.color;
+    // prefer a swapped cell in the group
+    var pref = null;
+    [swapB, swapA].forEach(function(s){
+      if(s && !pref && big.cells.some(function(p){return p.r===s.r&&p.c===s.c;})) pref = s;
+    });
+    createAt = pref || big.cells[Math.floor(big.cells.length/2)];
+    if(big.len>=5) say(pick(match5Lines));
+    else if(cascade===1) say(pick(match4Lines));
+  }
+  // Build pop set, expanding line specials caught in the match
+  var popMap = {};
+  m.set.forEach(function(p){ popMap[p.r+","+p.c] = true; });
+  var queue = m.set.slice();
+  var visitedSpecial = {};
+  while(queue.length){
+    var p = queue.shift();
+    var cell = board[p.r][p.c];
+    if(cell && cell.kind==="tile" && cell.special && cell.special!=="bomb" && !visitedSpecial[p.r+","+p.c]){
+      if(createAt && p.r===createAt.r && p.c===createAt.c) continue;
+      visitedSpecial[p.r+","+p.c] = true;
+      var line = [];
+      if(cell.special==="row"){ for(var cc=0;cc<COLS;cc++) if(isActiveCell(lv(),p.r,cc)) line.push({r:p.r,c:cc}); }
+      else { for(var rr=0;rr<ROWS;rr++) if(isActiveCell(lv(),rr,p.c)) line.push({r:rr,c:p.c}); }
+      line.forEach(function(q){ if(!popMap[q.r+","+q.c]){ popMap[q.r+","+q.c]=true; queue.push(q); } });
+    }
+  }
+  if(createAt) delete popMap[createAt.r+","+createAt.c];
+  var popList = Object.keys(popMap).map(function(k){ var pp=k.split(","); return {r:+pp[0],c:+pp[1]}; });
+  popCells(popList, cascade, {at:createAt, type:createType, color:createColor}, function(){
+    resolveBoard(cascade+1, null, null);
+  });
+}
+function popCells(popList, cascade, creation, done){
+  // Damage crates: adjacent to any popped tile, or popped directly (line/bomb)
+  var crateHits = {};
+  popList.forEach(function(p){
+    var cell = board[p.r][p.c];
+    if(cell && cell.kind==="crate") crateHits[p.r+","+p.c] = true;
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){
+      var nr=p.r+d[0], nc=p.c+d[1];
+      if(nr>=0&&nr<ROWS&&nc>=0&&nc<COLS){
+        var n = board[nr][nc];
+        if(n && n.kind==="crate") crateHits[nr+","+nc] = true;
+      }
+    });
+  });
+  // Score & honey
+  var tileCount = 0;
+  popList.forEach(function(p){
+    var cell = board[p.r][p.c];
+    if(cell && cell.kind==="tile") tileCount++;
+  });
+  var gained = tileCount * 10 * cascade;
+  if(tileCount>0){
+    honey += gained; score += gained;
+    if(lv().goalType==="honey") goalProgress = Math.min(lv().goal, honey);
+    var mid = popList[Math.floor(popList.length/2)];
+    floatPop(mid.r, mid.c, "+" + gained);
+    popSound(cascade);
+    if(cascade>1){ bestCombo = Math.max(bestCombo, cascade); say(pick(comboLines)); }
+  }
+  // Animate pops
+  popList.forEach(function(p){
+    var el = document.getElementById("tile-"+p.r+"-"+p.c);
+    if(el) el.classList.add("popping");
+  });
+  Object.keys(crateHits).forEach(function(k){
+    var pp = k.split(",");
+    var el = document.getElementById("crate-"+pp[0]+"-"+pp[1]);
+    if(el) el.classList.add("hurt");
+  });
+  setTimeout(function(){
+    // Apply pops
+    popList.forEach(function(p){
+      var cell = board[p.r][p.c];
+      if(!cell) return;
+      if(cell.kind==="tile"){
+        if(cell.ice){
+          cell.ice = 0;
+          if(lv().goalType==="ice"){ goalProgress++; if(Math.random()<0.4) say(pick(iceLines)); }
+        }
+        board[p.r][p.c] = null;
+      }
+    });
+    // Crates
+    Object.keys(crateHits).forEach(function(k){
+      var pp = k.split(","); var r=+pp[0], c=+pp[1];
+      var cell = board[r][c];
+      if(cell && cell.kind==="crate"){
+        cell.hp--;
+        if(cell.hp<=0){
+          board[r][c] = null;
+          if(lv().goalType==="crate"){ goalProgress++; score += 25; if(Math.random()<0.4) say(pick(crateLines)); }
+        }
+      }
+    });
+    // Create special
+    if(creation && creation.at){
+      board[creation.at.r][creation.at.c] = {
+        kind:"tile",
+        color: creation.type==="bomb" ? 0 : creation.color,
+        special: creation.type, ice:0
+      };
+      if(creation.type==="bomb") score += 50;
+    }
+    applyGravity();
+    render();
+    setTimeout(function(){
+      if(done) done();
+      else { busy=false; afterTurn(); }
+    }, 240);
+  }, 270);
+}
+function applyGravity(){
+  for(var c=0;c<COLS;c++){
+    var r = ROWS-1;
+    while(r>=0){
+      // find segment [segTop..r] of active, non-crate cells
+      if(!isActiveCell(lv(),r,c) || (board[r][c] && board[r][c].kind==="crate")){ r--; continue; }
+      var segBottom = r;
+      while(r>=0 && isActiveCell(lv(),r,c) && !(board[r][c] && board[r][c].kind==="crate")) r--;
+      var segTop = r+1;
+      // collect pieces bottom-up
+      var pieces = [];
+      for(var rr=segBottom; rr>=segTop; rr--){ if(board[rr][c]) pieces.push(board[rr][c]); }
+      var idx = 0;
+      for(var rr2=segBottom; rr2>=segTop; rr2--){
+        if(idx < pieces.length) board[rr2][c] = pieces[idx++];
+        else {
+          var t = { kind:"tile", color:randColor(), special:null, ice:0 };
+          board[rr2][c] = t;
+        }
+      }
+    }
+  }
+}
+
+/* ============ BOOT ============ */
+startLevel(0, true);
+</script>
+</body>
+</html>

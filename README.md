@@ -27,3 +27,11 @@ bee hauler who once moved 456 hives a day, which is exactly the kind of man
 who should have a bee game with his name on it.
 
 Built together with Ashley, his Muse assistant, December 2026.
+
+## Also in this project
+
+**[Honey Hive Match](honey-hive-match/)** — Jon's second game: a sarcastic
+Candy Crush-style match-3 for adults. Ten different levels, limited moves,
+and it can be failed. It lives in the `honey-hive-match` folder here because
+GitHub only lets a human create a new project — the app can fill one, but
+not start one.
