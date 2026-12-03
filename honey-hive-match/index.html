@@ -94,8 +94,11 @@ h1 .bee{display:inline-block; animation:bob 2.4s ease-in-out infinite;}
 }
 .board{
   display:grid; gap:6px; margin:0 auto; max-width:560px; width:100%;
-  touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  touch-action:none; user-select:none; -webkit-user-select:none;
 }
+.tile{cursor:grab; touch-action:none;}
+.tile.dragging{cursor:grabbing; z-index:5;}
+.tile.dragging .hive{transition:none; box-shadow:var(--tile-shadow), 0 10px 18px rgba(90,50,0,.35);}
 .cell{position:relative; aspect-ratio:1/1; border-radius:14px;}
 .cell.inactive{background:transparent;}
 .cell.active{background:rgba(150,95,10,.13); box-shadow:inset 0 2px 5px rgba(90,50,0,.18);}
@@ -236,9 +239,9 @@ footer .credit{font-family:"Baloo 2",cursive; font-size:17px; color:var(--ink);}
     </div>
 
     <div class="board-card" id="boardCard">
-      <div class="toast" id="toast">Tap a hive, then tap a neighbour to swap it.</div>
+      <div class="toast" id="toast">Slide a hive into a neighbour to swap it.</div>
       <div class="board" id="board" role="grid" aria-label="Hive board"></div>
-      <p class="howto"><b>How to play:</b> Tap a hive, then an adjacent hive to swap. Match <b>3</b> to pop them. Match <b>4</b> to build a Blaster that clears a whole row or column when matched. Match <b>5</b> for a Honey Bomb — swap it with any hive to wipe out that whole colour (or double-tap it for a 3×3 blast). Frozen hives can't move — match them to thaw them. Crates break when you match next to them. Run out of moves before the goal and, well… the bees will have words.</p>
+      <p class="howto"><b>How to play:</b> <b>Slide (drag or swipe) a hive</b> up, down, left or right into an adjacent hive to swap them — on a phone, swipe it with your finger; with a mouse, drag it over. Tapping two hives in a row still works too. Match <b>3</b> to pop them. Match <b>4</b> to build a Blaster that clears a whole row or column when matched. Match <b>5</b> for a Honey Bomb — swap it with any hive to wipe out that whole colour (or double-tap it for a 3×3 blast). Frozen hives can't move — match them to thaw them. Crates break when you match next to them. Run out of moves before the goal and, well… the bees will have words.</p>
     </div>
   </div>
 
@@ -351,6 +354,7 @@ var goalProgress = 0, selected = null, busy = false, gameOver = false;
 var bestCombo = 1, totalScore = 0;
 var unlocked = 1, starsEarned = {}; // in-memory only, this session
 var soundOn = true, audioCtx = null, lastTap = {r:-1,c:-1,t:0};
+var dragState = null, lastSwipeAt = 0;
 
 function isActiveCell(lv, r, c){
   switch(lv.shape){
@@ -736,7 +740,7 @@ function showIntroModal(){
     '<div class="row"><button class="btn primary" id="mStart" type="button">Start Matching</button>' +
     '<button class="btn teal" id="mMapI" type="button">Level Map</button></div>'
   );
-  document.getElementById("mStart").onclick = function(){ hideModal(); say("Tap a hive, then a neighbour to swap it."); };
+  document.getElementById("mStart").onclick = function(){ hideModal(); say("Slide a hive into a neighbour to swap it."); };
   document.getElementById("mMapI").onclick = function(){ hideModal(); openMap(); };
 }
 function openMap(){
@@ -778,7 +782,112 @@ document.getElementById("hintBtn").onclick = function(){
 
 /* ============ INTERACTION ============ */
 function movable(cell){ return cell && (cell.kind==="tile" || cell.kind==="queen") && !cell.ice; }
+/* ---- Slide / swipe / drag to swap ---- */
+function cellFromEvent(e){
+  var cellDiv = e.target && e.target.closest ? e.target.closest(".cell") : null;
+  if(!cellDiv || !boardEl.contains(cellDiv)) return null;
+  if(cellDiv.dataset.r === undefined) return null;
+  return { r:+cellDiv.dataset.r, c:+cellDiv.dataset.c };
+}
+function clearDragVisual(){
+  if(dragState && dragState.el){
+    dragState.el.classList.remove("dragging");
+    var hive = dragState.el.querySelector(".hive");
+    if(hive) hive.style.transform = "";
+  }
+}
+function trySlideSwap(a, b){
+  if(busy || gameOver) return false;
+  if(!a || !b) return false;
+  if(Math.abs(a.r-b.r) + Math.abs(a.c-b.c) !== 1) return false;
+  var ca = board[a.r] && board[a.r][a.c];
+  var cb = board[b.r] && board[b.r][b.c];
+  if(!ca || !cb) return false;
+  selected = null;
+  lastSwipeAt = Date.now();
+  // attemptSwap handles crates, ice, queen, bombs and invalid swaps
+  attemptSwap({r:a.r,c:a.c}, {r:b.r,c:b.c});
+  return true;
+}
+function onPointerDown(e){
+  if(busy || gameOver) return;
+  if(e.pointerType === "mouse" && e.button !== 0) return;
+  var pos = cellFromEvent(e);
+  if(!pos) return;
+  var cell = board[pos.r] && board[pos.r][pos.c];
+  if(!cell || cell.kind === "crate") return;
+  var tileEl = document.getElementById("tile-"+pos.r+"-"+pos.c);
+  dragState = { r:pos.r, c:pos.c, x:e.clientX, y:e.clientY, pointerId:e.pointerId, el:tileEl, moved:false, swiped:false };
+  if(tileEl){
+    tileEl.classList.add("dragging");
+    try{ tileEl.setPointerCapture(e.pointerId); }catch(err){}
+  }
+}
+function onPointerMove(e){
+  if(!dragState || dragState.swiped) return;
+  if(e.pointerId !== dragState.pointerId) return;
+  var dx = e.clientX - dragState.x;
+  var dy = e.clientY - dragState.y;
+  var adx = Math.abs(dx), ady = Math.abs(dy);
+  var dist = Math.max(adx, ady);
+  // Visual drag: let the hive follow the finger / mouse a little
+  if(dragState.el){
+    var hive = dragState.el.querySelector(".hive");
+    if(hive){
+      var maxDrag = 34;
+      var tx = Math.max(-maxDrag, Math.min(maxDrag, dx));
+      var ty = Math.max(-maxDrag, Math.min(maxDrag, dy));
+      hive.style.transform = "translate(" + tx + "px," + ty + "px) scale(1.08)";
+    }
+  }
+  if(dist < 24) return;
+  dragState.moved = true;
+  dragState.swiped = true;
+  var dir = adx > ady ? { r:0, c:(dx > 0 ? 1 : -1) } : { r:(dy > 0 ? 1 : -1), c:0 };
+  var target = { r:dragState.r + dir.r, c:dragState.c + dir.c };
+  var start = { r:dragState.r, c:dragState.c };
+  clearDragVisual();
+  if(target.r < 0 || target.r >= ROWS || target.c < 0 || target.c >= COLS){
+    dragState = null;
+    return;
+  }
+  // Prevent the following click from also acting as a tap-tap swap
+  lastSwipeAt = Date.now();
+  dragState = null;
+  trySlideSwap(start, target);
+}
+function onPointerUp(e){
+  if(!dragState) return;
+  if(e.pointerId !== dragState.pointerId) return;
+  var wasSwiped = dragState.swiped;
+  var start = { r:dragState.r, c:dragState.c };
+  clearDragVisual();
+  if(!wasSwiped){
+    // Dragged and released over an adjacent cell without crossing the swipe threshold
+    var pos = cellFromEvent(e);
+    dragState = null;
+    if(pos && (pos.r !== start.r || pos.c !== start.c)){
+      if(Math.abs(pos.r-start.r) + Math.abs(pos.c-start.c) === 1){
+        lastSwipeAt = Date.now();
+        trySlideSwap(start, pos);
+        return;
+      }
+    }
+  } else {
+    dragState = null;
+  }
+}
+function onPointerCancel(){
+  clearDragVisual();
+  dragState = null;
+}
+boardEl.addEventListener("pointerdown", onPointerDown);
+boardEl.addEventListener("pointermove", onPointerMove);
+boardEl.addEventListener("pointerup", onPointerUp);
+boardEl.addEventListener("pointercancel", onPointerCancel);
+
 function onTap(r, c){
+  if(Date.now() - lastSwipeAt < 450) return;
   if(busy || gameOver) return;
   var cell = board[r][c];
   var now = Date.now();
