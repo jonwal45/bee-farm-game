@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Bee Farm Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --teal: #0e7c7b;
+        --teal-dark: #0a5e5d;
+        --honey: #f5a623;
+        --honey-deep: #d9830d;
+        --ink: #22301f;
+        --page-bg: #fdf6e3;
+        --bar-bg: #ffffff;
+        --bar-border: #e8dcc0;
+        --chip-bg: #fff3d6;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --ink: #f2ecd9;
+          --page-bg: #122b2a;
+          --bar-bg: #1b3a38;
+          --bar-border: #2c524e;
+          --chip-bg: #26443f;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, sans-serif;
+        background: var(--page-bg);
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font-family: "Fredoka", "Nunito", sans-serif;
+        cursor: pointer;
+        border: none;
+        min-height: 48px;
+        min-width: 48px;
+      }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        background: var(--bar-bg);
+        border-bottom: 3px solid var(--bar-border);
+        z-index: 5;
+        flex-wrap: nowrap;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--chip-bg);
+        border-radius: 999px;
+        padding: 6px 14px 6px 10px;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 1.15rem;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .chip .ico { font-size: 1.3rem; }
+      .chip small {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        opacity: 0.65;
+        font-family: "Nunito", sans-serif;
+      }
+      .hearts { font-size: 1.25rem; letter-spacing: 2px; padding: 6px 12px; }
+      .hearts .lost { filter: grayscale(1); opacity: 0.35; }
+      .hud-spacer { flex: 1; }
+      .icon-btn {
+        background: var(--chip-bg);
+        border-radius: 999px;
+        font-size: 1.25rem;
+        width: 48px; height: 48px;
+        display: grid; place-items: center;
+        padding: 0;
+      }
+      .icon-btn:active { transform: scale(0.92); }
+      .level-chip { background: var(--teal); color: #fff; }
+      @media (prefers-color-scheme: dark) { .level-chip { background: var(--teal); } }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+
+      /* ---------- Overlays ---------- */
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(24, 42, 20, 0.45);
+        z-index: 4;
+      }
+      .overlay[hidden] { display: none; }
+      .card {
+        background: var(--bar-bg);
+        border-radius: 24px;
+        padding: 26px 26px 22px;
+        max-width: 430px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+        border: 4px solid var(--honey);
+        max-height: 100%;
+        overflow-y: auto;
+      }
+      .card .big-emoji { font-size: 3.4rem; line-height: 1; }
+      .card h1 {
+        font-family: "Fredoka", sans-serif;
+        font-size: 2rem;
+        margin: 8px 0 4px;
+        font-weight: 700;
+      }
+      .card p { margin: 6px 0; font-size: 1.02rem; font-weight: 600; line-height: 1.45; }
+      .howto {
+        text-align: left;
+        margin: 14px auto 4px;
+        max-width: 320px;
+        font-size: 1rem;
+        font-weight: 700;
+        line-height: 1.9;
+      }
+      .big-btn {
+        background: var(--honey);
+        color: #4a2c00;
+        font-size: 1.35rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 14px 38px;
+        margin-top: 16px;
+        box-shadow: 0 5px 0 var(--honey-deep);
+        transition: transform 0.08s, box-shadow 0.08s;
+        min-height: 56px;
+      }
+      .big-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--honey-deep); }
+      .teal-btn { background: var(--teal); color: #fff; box-shadow: 0 5px 0 var(--teal-dark); }
+      .teal-btn:active { box-shadow: 0 1px 0 var(--teal-dark); }
+      .final-score {
+        font-family: "Fredoka", sans-serif;
+        font-size: 3rem;
+        font-weight: 700;
+        color: var(--honey-deep);
+        line-height: 1.1;
+      }
+      .best-line { font-weight: 800; opacity: 0.75; }
+      .new-best {
+        display: inline-block;
+        background: var(--teal);
+        color: #fff;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        border-radius: 999px;
+        padding: 4px 16px;
+        margin-top: 6px;
+        font-size: 0.95rem;
+      }
+
+      /* ---------- Bottom bar ---------- */
+      .bottombar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        background: var(--bar-bg);
+        border-top: 3px solid var(--bar-border);
+        font-weight: 800;
+        font-size: 0.95rem;
+        text-align: center;
+        z-index: 5;
+      }
+      .combo-pop {
+        position: absolute;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%) scale(0.6);
+        background: var(--honey);
+        color: #4a2c00;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: 1.3rem;
+        padding: 8px 22px;
+        border-radius: 999px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+        transition: opacity 0.15s, transform 0.15s;
+        white-space: nowrap;
+      }
+      .combo-pop.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+      /* ---------- Small screens: keep the whole HUD on one row ---------- */
+      @media (max-width: 540px) {
+        .hud { gap: 5px; padding: 6px 7px; }
+        .chip { padding: 5px 10px 5px 8px; font-size: 1rem; gap: 4px; }
+        .chip .ico { font-size: 1.1rem; }
+        .chip small { display: none; }
+        .hearts { font-size: 1.02rem; letter-spacing: 1px; padding: 5px 9px; }
+        .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 1.1rem; }
+        .bottombar { font-size: 0.85rem; }
+        .card { padding: 20px 18px 18px; }
+        .card h1 { font-size: 1.7rem; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <div class="hud">
+      <div class="chip"><span class="ico">🍯</span><span id="score">0</span><small>honey</small></div>
+      <div class="chip hearts" id="hearts" aria-label="Hearts left">❤️❤️❤️</div>
+      <div class="chip level-chip"><span id="levelLabel">Level 1</span></div>
+      <div class="hud-spacer"></div>
+      <button class="icon-btn" id="soundBtn" aria-label="Turn sound off">🔊</button>
+      <button class="icon-btn" id="pauseBtn" aria-label="Pause game">⏸️</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="game"></canvas>
+      <div class="combo-pop" id="comboPop">Super Bee! ⭐</div>
+
+      <div class="overlay" id="startOverlay">
+        <div class="card">
+          <div class="big-emoji">🐝🍯🐻</div>
+          <h1>Bee Farm Game</h1>
+          <p>Buzz around the farm and fill your hive with honey — but watch out! A very grumpy bear wants it all for himself.</p>
+          <div class="howto">
+            <div>👆 &nbsp;Drag your finger (or mouse) — the bee follows</div>
+            <div>🍯 &nbsp;Grab honey pots — golden ones are worth 5!</div>
+            <div>🌸 &nbsp;A pink flower gives a heart back</div>
+            <div>🐻 &nbsp;Stay away from the bear's swiping paw!</div>
+          </div>
+          <button class="big-btn" id="startBtn">▶ &nbsp;Start Buzzing!</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="pauseOverlay" hidden>
+        <div class="card">
+          <div class="big-emoji">⏸️</div>
+          <h1>Paused</h1>
+          <p>The bee is taking a little rest.</p>
+          <button class="big-btn teal-btn" id="resumeBtn">▶ &nbsp;Keep Playing</button>
+        </div>
+      </div>
+
+      <div class="overlay" id="overOverlay" hidden>
+        <div class="card">
+          <div class="big-emoji">🐻💨</div>
+          <h1>The Bear Got Your Honey!</h1>
+          <p>You collected</p>
+          <div class="final-score"><span id="finalScore">0</span> 🍯</div>
+          <div id="newBest" class="new-best" hidden>⭐ New Best Score! ⭐</div>
+          <p class="best-line">Best so far: <span id="bestScore">0</span> 🍯 &nbsp;•&nbsp; Level <span id="finalLevel">1</span></p>
+          <button class="big-btn" id="againBtn">↻ &nbsp;Play Again</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <span>👆 Drag to fly &nbsp;•&nbsp; ⌨️ Arrow keys work too &nbsp;•&nbsp; 🐻 Don't let the bear swipe you!</span>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var canvas = document.getElementById("game");
+        var ctx = canvas.getContext("2d");
+        var stage = document.getElementById("stage");
+        var scoreEl = document.getElementById("score");
+        var heartsEl = document.getElementById("hearts");
+        var levelEl = document.getElementById("levelLabel");
+        var comboPop = document.getElementById("comboPop");
+        var startOverlay = document.getElementById("startOverlay");
+        var pauseOverlay = document.getElementById("pauseOverlay");
+        var overOverlay = document.getElementById("overOverlay");
+
+        var W = 0, H = 0, DPR = 1, groundY = 0;
+
+        function resize() {
+          var r = stage.getBoundingClientRect();
+          DPR = Math.min(window.devicePixelRatio || 1, 2);
+          W = Math.max(280, r.width);
+          H = Math.max(280, r.height);
+          canvas.width = Math.round(W * DPR);
+          canvas.height = Math.round(H * DPR);
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+          groundY = H - 64;
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* ---------------- Audio (tiny WebAudio bleeps) ---------------- */
+        var audioCtx = null, soundOn = true;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        }
+        function tone(freq, dur, type, vol, when, slideTo) {
+          if (!soundOn) return;
+          var a = ac(); if (!a) return;
+          var t = a.currentTime + (when || 0);
+          var o = a.createOscillator(), g = a.createGain();
+          o.type = type || "sine";
+          o.frequency.setValueAtTime(freq, t);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(a.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndCollect() { tone(880, 0.12, "sine", 0.16); tone(1318, 0.16, "sine", 0.14, 0.07); }
+        function sndGolden() { tone(784, 0.1, "triangle", 0.16); tone(988, 0.1, "triangle", 0.16, 0.08); tone(1175, 0.1, "triangle", 0.16, 0.16); tone(1568, 0.22, "triangle", 0.18, 0.24); }
+        function sndHeart() { tone(659, 0.12, "sine", 0.15); tone(880, 0.2, "sine", 0.15, 0.1); }
+        function sndHurt() { tone(300, 0.35, "sawtooth", 0.12, 0, 90); tone(140, 0.3, "square", 0.08, 0.05, 70); }
+        function sndGrowl() { tone(95, 0.4, "sawtooth", 0.10, 0, 65); tone(80, 0.35, "sawtooth", 0.08, 0.18, 55); }
+        function sndLevel() { tone(523, 0.1, "triangle", 0.15); tone(659, 0.1, "triangle", 0.15, 0.09); tone(784, 0.1, "triangle", 0.15, 0.18); tone(1047, 0.24, "triangle", 0.17, 0.27); }
+
+        /* ---------------- Game state ---------------- */
+        var STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, OVER: 3 };
+        var state = STATE.MENU;
+
+        var bee, bear, pots, particles, floaters, clouds, flowers, trees;
+        var score, best = 0, hearts, level, streak, invincible, shake, elapsed;
+        var pointer = { active: false, x: 0, y: 0 };
+        var keys = {};
+        var lastTime = 0, spawnTimer = 0, flowerTimer = 0, growlTimer = 0, comboTimer = 0;
+
+        var CHEERS = ["Yay!", "Sweet!", "Buzz buzz!", "Yummy!", "Got one!", "Wheee!"];
+        var BEAR_SAYS = ["Grr! My honey!", "Come back here!", "Hey! That is MINE!", "Roar!", "Grrr…", "No fair, you can fly!"];
+        var bearBubble = { text: "", t: 0 };
+
+        function rand(a, b) { return a + Math.random() * (b - a); }
+        function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+        function makeScenery() {
+          clouds = [];
+          for (var i = 0; i < 5; i++) clouds.push({ x: rand(0, W), y: rand(18, 110), s: rand(0.6, 1.3), v: rand(4, 11) });
+          flowers = [];
+          for (var j = 0; j < 16; j++) flowers.push({ x: rand(10, W - 10), c: ["#ff7eb6", "#ffb3d9", "#c39bff", "#ffffff", "#ffd93d"][j % 5], s: rand(0.8, 1.25) });
+          trees = [{ x: 34 }, { x: W - 60 }];
+        }
+
+        function resetGame() {
+          score = 0; hearts = 3; level = 1; streak = 0;
+          invincible = 0; shake = 0; elapsed = 0;
+          spawnTimer = 0; flowerTimer = rand(9, 14); growlTimer = 4; comboTimer = 0;
+          bee = { x: W / 2, y: H * 0.35, vx: 0, vy: 0, r: 20, flap: 0, face: 1, bob: rand(0, 6) };
+          bear = { x: W * 0.75, speed: 65, state: "chase", t: 0, cooldown: 1.4, face: -1, step: 0 };
+          pots = []; particles = []; floaters = [];
+          bearBubble = { text: "", t: 0 };
+          makeScenery();
+          for (var i = 0; i < 3; i++) spawnPot();
+          updateHUD();
+        }
+
+        function updateHUD() {
+          scoreEl.textContent = score;
+          var h = "";
+          for (var i = 0; i < 3; i++) h += '<span class="' + (i < hearts ? "" : "lost") + '">❤️</span>';
+          heartsEl.innerHTML = h;
+          levelEl.textContent = "Level " + level;
+        }
+
+        function spawnPot() {
+          var golden = Math.random() < 0.12;
+          var low = Math.random() < 0.42;
+          pots.push({
+            x: rand(36, W - 36),
+            y: low ? rand(groundY - 150, groundY - 46) : rand(56, groundY - 190),
+            r: golden ? 19 : 16,
+            golden: golden,
+            kind: "honey",
+            bob: rand(0, 6.28),
+            life: golden ? 7 : 14
+          });
+        }
+        function spawnHeartFlower() {
+          pots.push({
+            x: rand(36, W - 36),
+            y: rand(70, groundY - 120),
+            r: 17, golden: false, kind: "heart",
+            bob: rand(0, 6.28), life: 9
+          });
+        }
+
+        function burst(x, y, color, n) {
+          if (reducedMotion) n = Math.ceil(n / 3);
+          for (var i = 0; i < n; i++) {
+            var a = rand(0, 6.283), sp = rand(40, 190);
+            particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rand(0.35, 0.75), t: 0, color: color, r: rand(2.5, 5.5) });
+          }
+        }
+        function addFloater(x, y, text, color, size) {
+          floaters.push({ x: x, y: y, text: text, color: color || "#b96e00", size: size || 22, t: 0, life: 1.1 });
+        }
+        function showCombo(text) {
+          comboPop.textContent = text;
+          comboPop.classList.add("show");
+          comboTimer = 1.4;
+        }
+        function bearSay(text) { bearBubble = { text: text, t: 2.2 }; }
+
+        /* ---------------- Input ---------------- */
+        function setPointer(e) {
+          var r = canvas.getBoundingClientRect();
+          pointer.x = e.clientX - r.left;
+          pointer.y = e.clientY - r.top - 55; /* bee floats above the fingertip so you can see her */
+          pointer.active = true;
+        }
+        canvas.addEventListener("pointerdown", function (e) { e.preventDefault(); ac(); setPointer(e); });
+        canvas.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" || pointer.active) setPointer(e); });
+        window.addEventListener("pointerup", function () { pointer.active = false; });
+        window.addEventListener("pointercancel", function () { pointer.active = false; });
+
+        window.addEventListener("keydown", function (e) {
+          keys[e.key.toLowerCase()] = true;
+          if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(e.key.toLowerCase()) >= 0) e.preventDefault();
+        });
+        window.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+
+        /* ---------------- Flow ---------------- */
+        function startGame() {
+          ac();
+          resetGame();
+          state = STATE.PLAYING;
+          startOverlay.hidden = true;
+          overOverlay.hidden = true;
+          pauseOverlay.hidden = true;
+        }
+        function endGame() {
+          state = STATE.OVER;
+          var isBest = score > best;
+          if (isBest) best = score;
+          document.getElementById("finalScore").textContent = score;
+          document.getElementById("bestScore").textContent = best;
+          document.getElementById("finalLevel").textContent = level;
+          document.getElementById("newBest").hidden = !isBest || score === 0;
+          overOverlay.hidden = false;
+          sndGrowl();
+        }
+        function togglePause() {
+          if (state === STATE.PLAYING) { state = STATE.PAUSED; pauseOverlay.hidden = false; }
+          else if (state === STATE.PAUSED) { state = STATE.PLAYING; pauseOverlay.hidden = true; }
+        }
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("againBtn").addEventListener("click", startGame);
+        document.getElementById("resumeBtn").addEventListener("click", togglePause);
+        document.getElementById("pauseBtn").addEventListener("click", function () { if (state === STATE.PLAYING || state === STATE.PAUSED) togglePause(); });
+        var soundBtn = document.getElementById("soundBtn");
+        soundBtn.addEventListener("click", function () {
+          soundOn = !soundOn;
+          soundBtn.textContent = soundOn ? "🔊" : "🔇";
+          soundBtn.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+          if (soundOn) ac();
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden && state === STATE.PLAYING) togglePause();
+        });
+
+        /* ---------------- Update ---------------- */
+        function hurtBee() {
+          if (invincible > 0 || state !== STATE.PLAYING) return;
+          hearts--;
+          streak = 0;
+          invincible = 1.8;
+          shake = reducedMotion ? 0 : 9;
+          sndHurt();
+          setTimeout(sndGrowl, 120);
+          bearSay("GOTCHA! 🐾");
+          burst(bee.x, bee.y, "#ff5d5d", 14);
+          addFloater(bee.x, bee.y - 34, "OUCH!", "#d92b2b", 26);
+          bee.vy = -320;
+          bee.y -= 26;
+          updateHUD();
+          if (hearts <= 0) endGame();
+        }
+
+        function update(dt) {
+          elapsed += dt;
+          /* clouds always drift */
+          for (var ci = 0; ci < clouds.length; ci++) {
+            clouds[ci].x += clouds[ci].v * dt;
+            if (clouds[ci].x - 70 > W) clouds[ci].x = -70;
+          }
+          if (state !== STATE.PLAYING) return;
+
+          if (invincible > 0) invincible -= dt;
+          if (shake > 0) shake = Math.max(0, shake - dt * 26);
+          if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) comboPop.classList.remove("show"); }
+          if (bearBubble.t > 0) bearBubble.t -= dt;
+
+          /* --- bee movement --- */
+          var tx = null, ty = null;
+          if (pointer.active || pointer.x) { tx = pointer.x; ty = pointer.y; }
+          var kx = 0, ky = 0;
+          if (keys["arrowleft"] || keys["a"]) kx -= 1;
+          if (keys["arrowright"] || keys["d"]) kx += 1;
+          if (keys["arrowup"] || keys["w"]) ky -= 1;
+          if (keys["arrowdown"] || keys["s"]) ky += 1;
+          if (kx || ky) { tx = bee.x + kx * 120; ty = bee.y + ky * 120; pointer.x = tx; pointer.y = ty; }
+
+          if (tx !== null) {
+            var dx = tx - bee.x, dy = ty - bee.y;
+            bee.vx += dx * 14 * dt;
+            bee.vy += dy * 14 * dt;
+            if (dx > 4) bee.face = 1; else if (dx < -4) bee.face = -1;
+          }
+          bee.vx *= Math.pow(0.0015, dt);
+          bee.vy *= Math.pow(0.0015, dt);
+          var spd = Math.sqrt(bee.vx * bee.vx + bee.vy * bee.vy), MAXS = 620;
+          if (spd > MAXS) { bee.vx = bee.vx / spd * MAXS; bee.vy = bee.vy / spd * MAXS; }
+          bee.x = clamp(bee.x + bee.vx * dt, bee.r, W - bee.r);
+          bee.y = clamp(bee.y + bee.vy * dt, bee.r + 6, groundY - 10);
+          bee.flap += dt * (14 + spd * 0.05);
+          bee.bob += dt * 3;
+
+          /* --- bear --- */
+          bear.step += dt * (4 + bear.speed * 0.05);
+          var bearTop = groundY - 96;
+          if (bear.state === "chase") {
+            var dir = bee.x > bear.x ? 1 : -1;
+            bear.face = dir;
+            bear.x += dir * bear.speed * dt;
+            bear.x = clamp(bear.x, 44, W - 44);
+            bear.cooldown -= dt;
+            var closeX = Math.abs(bee.x - bear.x) < 96;
+            var lowBee = bee.y > bearTop - 92;
+            if (closeX && lowBee && bear.cooldown <= 0) { bear.state = "windup"; bear.t = 0.45; sndGrowl(); }
+          } else if (bear.state === "windup") {
+            bear.t -= dt;
+            if (bear.t <= 0) { bear.state = "swipe"; bear.t = 0.34; }
+          } else if (bear.state === "swipe") {
+            bear.t -= dt;
+            var pawX = bear.x + bear.face * 58, pawY = bearTop - 66;
+            var pdx = bee.x - pawX, pdy = bee.y - pawY;
+            if (pdx * pdx + pdy * pdy < 62 * 62) hurtBee();
+            if (bear.t <= 0) { bear.state = "chase"; bear.cooldown = Math.max(0.65, 1.5 - level * 0.12); }
+          }
+          /* body bump */
+          if (Math.abs(bee.x - bear.x) < 52 && bee.y > bearTop - 6) hurtBee();
+
+          growlTimer -= dt;
+          if (growlTimer <= 0) {
+            growlTimer = rand(6, 11);
+            sndGrowl();
+            if (Math.random() < 0.75) bearSay(BEAR_SAYS[Math.floor(Math.random() * BEAR_SAYS.length)]);
+          }
+
+          /* --- spawning --- */
+          spawnTimer -= dt;
+          if (spawnTimer <= 0 && pots.filter(function (p) { return p.kind === "honey"; }).length < 5) {
+            spawnPot();
+            spawnTimer = rand(0.7, 1.3);
+          }
+          flowerTimer -= dt;
+          if (flowerTimer <= 0) {
+            flowerTimer = rand(11, 17);
+            if (hearts < 3 && !pots.some(function (p) { return p.kind === "heart"; })) spawnHeartFlower();
+          }
+
+          /* --- pots --- */
+          for (var i = pots.length - 1; i >= 0; i--) {
+            var p = pots[i];
+            p.bob += dt * 2.6;
+            p.life -= dt;
+            if (p.life <= 0) { pots.splice(i, 1); continue; }
+            var ddx = bee.x - p.x, ddy = bee.y - (p.y + Math.sin(p.bob) * 5);
+            if (ddx * ddx + ddy * ddy < (bee.r + p.r + 4) * (bee.r + p.r + 4)) {
+              pots.splice(i, 1);
+              if (p.kind === "heart") {
+                hearts = Math.min(3, hearts + 1);
+                sndHeart();
+                burst(p.x, p.y, "#ff7eb6", 16);
+                addFloater(p.x, p.y - 26, "+1 ❤️", "#e75480", 24);
+              } else if (p.golden) {
+                score += 5; streak++;
+                sndGolden();
+                burst(p.x, p.y, "#ffd93d", 22);
+                addFloater(p.x, p.y - 26, "+5 GOLDEN!", "#d9830d", 24);
+              } else {
+                score += 1; streak++;
+                sndCollect();
+                burst(p.x, p.y, "#ffc93d", 12);
+                addFloater(p.x, p.y - 26, "+1 " + CHEERS[Math.floor(Math.random() * CHEERS.length)], "#b96e00", 20);
+              }
+              if (streak === 5) showCombo("Super Bee! ⭐ 5 in a row!");
+              if (streak === 10) showCombo("Honey Hero! 🏆 10 in a row!");
+              if (streak === 20) showCombo("UNSTOPPABLE BEE! 🚀 20!");
+              var newLevel = Math.floor(score / 12) + 1;
+              if (newLevel > level) {
+                level = newLevel;
+                bear.speed = 65 + (level - 1) * 26;
+                sndLevel();
+                showCombo("Level " + level + "! The bear is GRUMPIER! 🐻");
+                bearSay("Grr! Faster now!");
+              }
+              updateHUD();
+            }
+          }
+
+          /* --- particles & floaters --- */
+          for (var j = particles.length - 1; j >= 0; j--) {
+            var q = particles[j];
+            q.t += dt;
+            if (q.t >= q.life) { particles.splice(j, 1); continue; }
+            q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 260 * dt;
+          }
+          for (var k = floaters.length - 1; k >= 0; k--) {
+            var f = floaters[k];
+            f.t += dt; f.y -= 42 * dt;
+            if (f.t >= f.life) floaters.splice(k, 1);
+          }
+        }
+
+        /* ---------------- Drawing ---------------- */
+        function roundRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+
+        function drawScene() {
+          /* sky */
+          var sky = ctx.createLinearGradient(0, 0, 0, groundY);
+          sky.addColorStop(0, "#8fd8f8");
+          sky.addColorStop(1, "#dff6ff");
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, groundY + 2);
+          /* sun */
+          ctx.fillStyle = "#ffd93d";
+          ctx.beginPath(); ctx.arc(W - 52, 48, 26, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "rgba(255,190,40,0.55)"; ctx.lineWidth = 5;
+          for (var s = 0; s < 8; s++) {
+            var a = s / 8 * 6.283 + elapsed * 0.15;
+            ctx.beginPath();
+            ctx.moveTo(W - 52 + Math.cos(a) * 33, 48 + Math.sin(a) * 33);
+            ctx.lineTo(W - 52 + Math.cos(a) * 42, 48 + Math.sin(a) * 42);
+            ctx.stroke();
+          }
+          /* clouds */
+          ctx.fillStyle = "rgba(255,255,255,0.92)";
+          clouds.forEach(function (c) {
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, 20 * c.s, 0, 6.283);
+            ctx.arc(c.x + 22 * c.s, c.y + 4 * c.s, 15 * c.s, 0, 6.283);
+            ctx.arc(c.x - 22 * c.s, c.y + 5 * c.s, 14 * c.s, 0, 6.283);
+            ctx.fill();
+          });
+          /* distant hills */
+          ctx.fillStyle = "#b5e48c";
+          ctx.beginPath();
+          ctx.ellipse(W * 0.22, groundY + 26, W * 0.42, 74, 0, 3.141, 6.283);
+          ctx.ellipse(W * 0.82, groundY + 30, W * 0.4, 62, 0, 3.141, 6.283);
+          ctx.fill();
+          /* ground */
+          ctx.fillStyle = "#7ec850";
+          ctx.fillRect(0, groundY, W, H - groundY);
+          ctx.fillStyle = "#69b83e";
+          ctx.fillRect(0, groundY, W, 7);
+          /* flowers on the grass */
+          flowers.forEach(function (f) {
+            var fy = groundY + 26 + (Math.floor(f.x * 7) % 22);
+            ctx.strokeStyle = "#4e9b2f"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(f.x, fy + 8); ctx.lineTo(f.x, fy); ctx.stroke();
+            ctx.fillStyle = f.c;
+            for (var pt = 0; pt < 5; pt++) {
+              var pa = pt / 5 * 6.283;
+              ctx.beginPath(); ctx.arc(f.x + Math.cos(pa) * 4.4 * f.s, fy + Math.sin(pa) * 4.4 * f.s, 3.4 * f.s, 0, 6.283); ctx.fill();
+            }
+            ctx.fillStyle = "#ffb703";
+            ctx.beginPath(); ctx.arc(f.x, fy, 2.8 * f.s, 0, 6.283); ctx.fill();
+          });
+          drawTree(trees[0].x, true);
+          drawTree(trees[1].x, false);
+        }
+
+        function drawTree(x, withHive) {
+          var top = groundY - 118;
+          ctx.fillStyle = "#8a5a2b";
+          ctx.fillRect(x + 12, top + 44, 14, groundY - top - 40);
+          ctx.fillStyle = "#3e9c35";
+          ctx.beginPath();
+          ctx.arc(x + 19, top + 26, 42, 0, 6.283);
+          ctx.arc(x - 12, top + 48, 28, 0, 6.283);
+          ctx.arc(x + 50, top + 48, 28, 0, 6.283);
+          ctx.fill();
+          ctx.fillStyle = "#e63946";
+          [[-8, 22], [38, 12], [20, 46]].forEach(function (ap) {
+            ctx.beginPath(); ctx.arc(x + ap[0], top + ap[1], 5, 0, 6.283); ctx.fill();
+          });
+          if (withHive) {
+            ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x + 44, top + 40); ctx.lineTo(x + 44, top + 58); ctx.stroke();
+            ctx.fillStyle = "#e8a020";
+            roundRect(x + 32, top + 58, 25, 30, 9); ctx.fill();
+            ctx.strokeStyle = "#b97a10"; ctx.lineWidth = 2;
+            [66, 74, 82].forEach(function (yy) {
+              ctx.beginPath(); ctx.moveTo(x + 33, top + yy - 58 + 58 - 8); ctx.stroke();
+            });
+            ctx.beginPath(); ctx.moveTo(x + 33, top + 66); ctx.lineTo(x + 56, top + 66); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x + 33, top + 75); ctx.lineTo(x + 56, top + 75); ctx.stroke();
+            ctx.fillStyle = "#5b3a00";
+            ctx.beginPath(); ctx.arc(x + 44.5, top + 84, 3.4, 0, 6.283); ctx.fill();
+          }
+        }
+
+        function drawPot(p) {
+          var y = p.y + Math.sin(p.bob) * 5;
+          var blink = p.life < 2.5 && Math.floor(p.life * 6) % 2 === 0;
+          ctx.save();
+          ctx.globalAlpha = blink ? 0.35 : 1;
+          if (p.kind === "heart") {
+            /* pink flower pickup */
+            ctx.fillStyle = "#ff7eb6";
+            for (var i = 0; i < 6; i++) {
+              var a = i / 6 * 6.283 + p.bob * 0.4;
+              ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * 10, y + Math.sin(a) * 10, 8, 0, 6.283); ctx.fill();
+            }
+            ctx.fillStyle = "#fff";
+            ctx.beginPath(); ctx.arc(p.x, y, 8.5, 0, 6.283); ctx.fill();
+            ctx.font = "11px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("❤️", p.x, y + 1);
+          } else {
+            if (p.golden) {
+              ctx.fillStyle = "rgba(255,215,64,0.35)";
+              ctx.beginPath(); ctx.arc(p.x, y, p.r + 10 + Math.sin(p.bob * 2) * 3, 0, 6.283); ctx.fill();
+            }
+            /* pot body */
+            ctx.fillStyle = p.golden ? "#ffb703" : "#e07b39";
+            roundRect(p.x - p.r, y - p.r + 4, p.r * 2, p.r * 2 - 2, 9); ctx.fill();
+            /* honey top */
+            ctx.fillStyle = p.golden ? "#ffe066" : "#ffc93d";
+            ctx.beginPath(); ctx.ellipse(p.x, y - p.r + 5, p.r - 1, 6, 0, 0, 6.283); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(p.x - 5, y - p.r + 9, 3.4, 5.5, 0, 0, 6.283); ctx.fill();
+            /* label */
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            roundRect(p.x - 8, y + 1, 16, 11, 3); ctx.fill();
+            ctx.fillStyle = "#b96e00";
+            ctx.font = "bold 8px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(p.golden ? "★" : "H", p.x, y + 7);
+          }
+          ctx.restore();
+        }
+
+        function drawBee() {
+          var blinkOff = invincible > 0 && Math.floor(invincible * 12) % 2 === 0;
+          ctx.save();
+          ctx.translate(bee.x, bee.y + Math.sin(bee.bob) * 2.5);
+          ctx.scale(bee.face, 1);
+          if (blinkOff) ctx.globalAlpha = 0.35;
+          /* wings */
+          var flapY = Math.sin(bee.flap) * 7;
+          ctx.fillStyle = "rgba(210,240,255,0.85)";
+          ctx.strokeStyle = "rgba(120,180,220,0.7)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.ellipse(-3, -18 - flapY * 0.4, 12, 6.5, -0.5, 0, 6.283); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(8, -17 - flapY * 0.25, 9, 5, 0.4, 0, 6.283); ctx.fill(); ctx.stroke();
+          /* body */
+          ctx.fillStyle = "#ffcf3f";
+          ctx.beginPath(); ctx.ellipse(0, 0, 21, 16, 0, 0, 6.283); ctx.fill();
+          /* stripes */
+          ctx.fillStyle = "#2b2b2b";
+          ctx.save();
+          ctx.beginPath(); ctx.ellipse(0, 0, 21, 16, 0, 0, 6.283); ctx.clip();
+          ctx.fillRect(-9, -17, 6.5, 34);
+          ctx.fillRect(3, -17, 6, 34);
+          ctx.restore();
+          /* stinger */
+          ctx.fillStyle = "#2b2b2b";
+          ctx.beginPath(); ctx.moveTo(-20, -3); ctx.lineTo(-29, 1); ctx.lineTo(-20, 5); ctx.closePath(); ctx.fill();
+          /* face */
+          ctx.fillStyle = "#2b2b2b";
+          ctx.beginPath(); ctx.arc(13, -3, 2.6, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.arc(12.5, 3.5, 4.4, 0.25, 1.65); ctx.stroke();
+          /* rosy cheek */
+          ctx.fillStyle = "rgba(255,120,150,0.55)";
+          ctx.beginPath(); ctx.arc(16, 2, 3.4, 0, 6.283); ctx.fill();
+          /* antennae */
+          ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(10, -13); ctx.quadraticCurveTo(13, -20, 18, -21); ctx.stroke();
+          ctx.fillStyle = "#2b2b2b";
+          ctx.beginPath(); ctx.arc(18.5, -21, 2.2, 0, 6.283); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawBear() {
+          var bx = bear.x, by = groundY; /* feet on ground */
+          var legSwing = bear.state === "chase" ? Math.sin(bear.step) * 7 : 0;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.scale(bear.face, 1);
+          /* legs */
+          ctx.fillStyle = "#6b4423";
+          roundRect(-24 + legSwing, -26, 15, 26, 6); ctx.fill();
+          roundRect(10 - legSwing, -26, 15, 26, 6); ctx.fill();
+          /* body */
+          ctx.fillStyle = "#8a5a2b";
+          ctx.beginPath(); ctx.ellipse(0, -58, 37, 36, 0, 0, 6.283); ctx.fill();
+          /* belly */
+          ctx.fillStyle = "#d9b380";
+          ctx.beginPath(); ctx.ellipse(4, -50, 21, 24, 0, 0, 6.283); ctx.fill();
+          /* back arm */
+          ctx.fillStyle = "#74491f";
+          ctx.beginPath(); ctx.ellipse(-30, -58, 9, 20, 0.5, 0, 6.283); ctx.fill();
+
+          /* swiping arm */
+          var armAngle, armLen = 34;
+          if (bear.state === "windup") armAngle = -2.5 + Math.sin(elapsed * 40) * 0.06; /* raised back, trembling */
+          else if (bear.state === "swipe") armAngle = -0.4;
+          else armAngle = 0.7 + Math.sin(bear.step * 0.7) * 0.12;
+          var sx = 24, sy = -78;
+          var px = sx + Math.cos(armAngle) * armLen, py = sy + Math.sin(armAngle) * armLen;
+          ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 15; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(px, py); ctx.stroke();
+          /* paw + claws */
+          ctx.fillStyle = "#6b4423";
+          ctx.beginPath(); ctx.arc(px, py, 11, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "#f5f0e6"; ctx.lineWidth = 2.4;
+          for (var c = -1; c <= 1; c++) {
+            ctx.beginPath();
+            ctx.moveTo(px + 8, py + c * 5);
+            ctx.lineTo(px + 16, py + c * 6);
+            ctx.stroke();
+          }
+          /* swipe whoosh */
+          if (bear.state === "swipe") {
+            ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(sx, sy, armLen + 12, -2.3, -0.5); ctx.stroke();
+          }
+          /* head */
+          ctx.fillStyle = "#8a5a2b";
+          ctx.beginPath(); ctx.arc(-24, -24, 10, 0, 6.283); ctx.fill(); /* ear (back) */
+          ctx.beginPath(); ctx.arc(6, -112, 27, 0, 6.283); ctx.fill(); /* head */
+          ctx.beginPath(); ctx.arc(-12, -130, 10, 0, 6.283); ctx.fill(); /* ear */
+          ctx.fillStyle = "#d9b380";
+          ctx.beginPath(); ctx.arc(-5, -128, 4.6, 0, 6.283); ctx.fill();
+          /* snout */
+          ctx.fillStyle = "#e8cba0";
+          ctx.beginPath(); ctx.ellipse(24, -104, 13, 9.5, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#3a2410";
+          ctx.beginPath(); ctx.ellipse(31, -108, 4.6, 3.6, 0, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(30, -104); ctx.quadraticCurveTo(28, -99, 23, -99.5); ctx.stroke();
+          /* grumpy eye + brow */
+          ctx.fillStyle = "#2b1a08";
+          ctx.beginPath(); ctx.arc(14, -116, 3.2, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "#3a2410"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+          ctx.beginPath(); ctx.moveTo(6, -124); ctx.lineTo(21, -120); ctx.stroke(); /* angled grumpy brow */
+          /* windup warning */
+          if (bear.state === "windup") {
+            ctx.fillStyle = "#e63946";
+            ctx.font = "bold 30px Fredoka, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("!", 6, -152 + Math.sin(elapsed * 30) * 2);
+          }
+          ctx.restore();
+
+          /* speech bubble */
+          if (bearBubble.t > 0 && state === STATE.PLAYING) {
+            ctx.save();
+            ctx.font = "700 14px Nunito, sans-serif";
+            var tw = ctx.measureText(bearBubble.text).width + 22;
+            var bubX = clamp(bx - tw / 2, 6, W - tw - 6);
+            var bubY = groundY - 196;
+            ctx.fillStyle = "rgba(255,255,255,0.96)";
+            roundRect(bubX, bubY, tw, 30, 12); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(bx - 6, bubY + 29); ctx.lineTo(bx + 8, bubY + 29); ctx.lineTo(bx + 2, bubY + 40);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#4a2c00";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(bearBubble.text, bubX + tw / 2, bubY + 16);
+            ctx.restore();
+          }
+        }
+
+        function draw() {
+          ctx.save();
+          if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+          drawScene();
+          pots.forEach(drawPot);
+          drawBear();
+          if (state !== STATE.OVER) drawBee();
+          /* particles */
+          particles.forEach(function (q) {
+            ctx.globalAlpha = 1 - q.t / q.life;
+            ctx.fillStyle = q.color;
+            ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+          /* floaters */
+          floaters.forEach(function (f) {
+            ctx.globalAlpha = 1 - f.t / f.life;
+            ctx.font = "700 " + f.size + "px Fredoka, sans-serif";
+            ctx.textAlign = "center";
+            ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,0.85)";
+            ctx.strokeText(f.text, f.x, f.y);
+            ctx.fillStyle = f.color;
+            ctx.fillText(f.text, f.x, f.y);
+          });
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+
+        /* ---------------- Main loop ---------------- */
+        function frame(ts) {
+          if (!lastTime) lastTime = ts;
+          var dt = Math.min(0.033, (ts - lastTime) / 1000);
+          lastTime = ts;
+          update(dt);
+          draw();
+          requestAnimationFrame(frame);
+        }
+
+        /* Menu backdrop: a calm scene with the bee hovering */
+        resetGame();
+        state = STATE.MENU;
+        requestAnimationFrame(frame);
+      })();
+    </script>
+  </body>
+</html>
